@@ -1,0 +1,4 @@
+{
+  "MRK-10": "VERI: boş veritabanı gerekir (hiç firma, proje, müşteri hesabı ve personel yok); seed dolu ve bu kayıtların hepsini arayüzden silmek mümkün değil (firma ve proje silme ekranı yok). Adımların 'Başla' → '✓ Yönet' geçişi bu yüzden sınanamıyor.",
+  "MRK-141": "VERI: referans veride requires_period = true olan aktif bir personel evrakı kategorisi yok (dönemli kategorilerin hepsi proje kapsamlı: bordro, puantaj, denetim, fatura, cari_ekstre). Bu ekranda Ay / Yıl alanları hiç çıkmaz."
+}

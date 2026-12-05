@@ -1,0 +1,5 @@
+{
+  "PRJ-70": "ERISILEBILIRLIK: /projeler/[id]/izinler tablosunda negatif \"Kalan\" yalnız kırmızı renkle (text-danger) vurgulanıyor; metin, simge adı ya da aria karşılığı yok. Negatif değerin kendisi PRJ-66'da denetleniyor.",
+  "PRS-58": "ERISILEBILIRLIK: /personel/izinler satırında negatif \"Kalan\" yalnız kırmızı renkle vurgulanıyor; erişilebilir karşılığı yok. Negatif değer personel-detay PRS-28'de denetleniyor.",
+  "PRS-26": "KAYNAK: senaryo kaynakta ulaşılamaz. Özlük kartı yalnız personnel.files.read veya contracts.read varken çizilir; bu iki yetkiden biri en az bir zorunlu türe (sözleşme ya da İSG…) izin verdiği için \"Hesabınızın özlük evraklarını görme yetkisi yok.\" metni hiçbir yetki bileşiminde görünmez."
+}

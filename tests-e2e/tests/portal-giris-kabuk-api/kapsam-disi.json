@@ -1,0 +1,8 @@
+{
+  "GIR-9": "ZAMAN: erişim belirtecinin süresinin dolması (yenileme ile oturum sürmesi) testte taklit edilemez; çerez biçimi hedefe özgü (Supabase SSR çerezi ↔ Expo depolaması)",
+  "PRT-24": "DOGRUDAN-CAGRI: prepareTaskUpload server action'ı başka personelin görev id'siyle arayüz dışından çağrılamaz (arayüz yalnız kendi görev kartında yükleme sunar); K2 köprü sözleşme testlerinde",
+  "PRT-52": "DOGRUDAN-CAGRI: deleteLog server action'ı 31 dk önceki kayıt için arayüz dışından çağrılamaz (arayüz sil düğmesini zaten göstermez; PRT-51); K2 köprü sözleşme testlerinde",
+  "PRT-55": "DOGRUDAN-CAGRI: markExit server action'ı başka projenin kaydı için arayüz dışından çağrılamaz; K2 köprü sözleşme testlerinde",
+  "KBK-15": "ERISILEBILIRLIK: menü bağlantısındaki bekleme simgesi aria-hidden ve yalnız saydamlıkla görünür; üstteki ilerleme çubuğunun rolü / adı (progressbar) yok",
+  "KBK-17": "HARICI: gerçek Claude API çağrısı (akışlı yanıt, örnek soru, Enter / Shift+Enter, Yeni sohbet); testte CLAUDE_API_KEY boş, kabuk asistanı göstermez (KBK-16)"
+}

@@ -1,0 +1,10 @@
+{
+  "ARA-7": "SEED: 9+ eşleşmeli 2+ karakterlik arama yok (fixtures'ta en çok 2 proje / 2 personel / 8 belge aynı parçayı paylaşıyor; tek karakterlik arama çalışmıyor). En az 9 proje, personel ya da belge başlığında ortak geçen bir ad parçası gerekli.",
+  "DEV-20": "SEED: tura bağlı olmayan (tour_id boş, eski sistem) devriye okutması yok; 'Tur dışı okutmalar (eski sistem)' kartı çizilmez. Arayüzden tur dışı okutma üretilemez.",
+  "DEV-22": "SEED: 32 gün önceki tur/okutma yok ve açık turun son okutması seed'den 5 dk önce (zaman aşımına çevrilmesi için 1 saat beklemek gerekir); purge_old_patrol_data sunucu saatine bağlı, page.clock etkilemez.",
+  "DEV-53": "CIHAZ: QR etiketinin telefon kamerasıyla okutulması gerekir; etiketteki QR (role=img) içeriği erişilebilir adla açığa çıkmaz.",
+  "IZN-8": "SEED: seed'de 7 izin kaydı ve en çok 6 bakiye satırı var; 11+ kayıt (sayfa) ve 21+ bakiye (bsayfa, 20'şer, #bakiyeler çapası) sayfalaması için fixtures'a ek izin kaydı/bakiye gerekir",
+  "IZN-22": "SEED: tüm seed personelinin işe giriş tarihi dolu; bakiyesi ve işe giriş tarihi olmayan aktif atamalı personel yok (\"Personel kartında işe giriş tarihi yok; …\" metni üretilemiyor)",
+  "RSK-8": "SEED: sayfalama için 11+ risk analizi belgesi gerekir; seed'de 2 tane var (alfa, delta) ve fixtures.mjs'te belge bloğu yok. Arayüzden 10 ayrı yükleme yapmak testi çok yavaşlatır; seed'e 11+ risk_analizi belgesi (fixtures'ta sayısıyla) eklenince yazılabilir.",
+  "ZYR-18": "ERISILEBILIRLIK: 'Nereye geldi? (daire / firma)' önerileri yerel <datalist> ile veriliyor; öneri listesi erişilebilirlik ağacında yok (option'ların erişilebilir adı/rolü yok, tarayıcının yerel açılır listesi DOM'da değil). Öneriler role=listbox/option ile çizilirse test edilebilir."
+}

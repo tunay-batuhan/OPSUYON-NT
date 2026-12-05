@@ -1,0 +1,21 @@
+{
+  "name": "opsuyon-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Eşdeğerlik testleri: aynı senaryolar eski (Next.js) ve yeni (Expo web) panele karşı koşar. Yalnızca test veritabanına bağlanır.",
+  "scripts": {
+    "db:push": "node scripts/db-push.mjs",
+    "seed": "node scripts/seed.mjs",
+    "test:eski": "TARGET=eski playwright test",
+    "test:yeni": "TARGET=yeni playwright test",
+    "seed:verify": "node seed/verify-pglite.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
+    "@playwright/test": "^1.65.2",
+    "@supabase/supabase-js": "^2.120.0",
+    "@types/node": "^20.19.43",
+    "pg": "^8.23.1",
+    "typescript": "^5.9.3"
+  }
+}
