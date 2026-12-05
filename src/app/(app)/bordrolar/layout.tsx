@@ -1,16 +1,13 @@
 import type { ReactNode } from "react";
 import { SectionHeader } from "@/components/section-header";
-import { getCurrentUser } from "@/lib/auth";
-import { payrollPages } from "@/lib/menu";
+import { loadBordrolarKabuk } from "@/lib/loaders/finans";
 
 /**
  * Bordrolar: sabit başlık + sekmeler (yüklenen bordrolar; merkezde bordro ekle). Puantaj ile aynı düzen: bordro
  * dışarıda (Excel / PDF) hazırlanır, proje ve dönem seçilip yüklenir. Sekmeler yetkiye göre (lib/menu.ts → payrollPages).
  */
 export default async function PayrollLayout({ children }: { children: ReactNode }) {
-  const user = await getCurrentUser();
-  const customer = user?.kind === "customer";
-  const tabs = user ? payrollPages(user) : [];
+  const { customer, tabs } = await loadBordrolarKabuk();
   return (
     <>
       <SectionHeader

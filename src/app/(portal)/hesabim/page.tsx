@@ -2,15 +2,14 @@ import type { Metadata } from "next";
 import { KeyRound, LogOut } from "lucide-react";
 import { PersonnelPasswordForm } from "@/components/forms/personnel-password-form";
 import { logoutAction } from "@/app/actions/auth";
-import { requirePersonnel } from "@/lib/auth";
-import { str1 } from "@/lib/lookups";
+import { loadHesabim } from "@/lib/loaders/portal";
+import { toSearchParams } from "@/lib/loaders/types";
 
 export const metadata: Metadata = { title: "Hesabım" };
 
 /** Personel: parola değiştirme (ilk girişte zorunlu), hesap bilgisi, çıkış. */
 export default async function MyAccountPage({ searchParams }: PageProps<"/hesabim">) {
-  const me = await requirePersonnel({ passwordPage: true });
-  const first = me.must_change_password || Boolean(str1((await searchParams).ilk));
+  const { me, first } = await loadHesabim({ params: [], searchParams: toSearchParams(await searchParams) });
 
   return (
     <>

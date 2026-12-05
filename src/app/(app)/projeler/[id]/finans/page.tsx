@@ -1,34 +1,18 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { FileSpreadsheet, Upload } from "lucide-react";
 import { Badge, Card, CardHeader, EmptyState, Table, btn, cn, td, tdNum } from "@/components/ui";
 import { formatDate, formatDateTime, formatMoney } from "@/lib/format";
-import { can, getProjectContext } from "@/lib/project";
-import { createClient } from "@/lib/supabase/server";
-import type { StatementRow } from "@/lib/types";
+import { loadProjectLedger } from "@/lib/loaders/projeler";
 import { DeleteDocButton } from "@/components/delete-doc-button";
 import { deleteLedgerStatement } from "@/app/actions/ledger";
-
-type Stmt = { id: string; file_name: string; row_count: number; closing_balance: number; as_of_date: string | null; is_current: boolean; created_at: string };
 
 /** Cari hesap: muhasebenin yüklediği Excel ekstresi. Son satırın bakiyesi güncel bakiyedir. */
 export default async function LedgerPage({ params }: PageProps<"/projeler/[id]/finans">) {
   const { id } = await params;
-  const ctx = await getProjectContext(id);
-  const manage = can(ctx, "finance.manage");
-  if (!can(ctx, "ledger.read") && !manage) notFound();
-
-  const supabase = await createClient();
-  const [{ data: stmts }, { data: rows }] = await Promise.all([
-    supabase.from("ledger_statements").select("id, file_name, row_count, closing_balance, as_of_date, is_current, created_at").eq("project_id", id).order("created_at", { ascending: false }).limit(10),
-    can(ctx, "ledger.read") ? supabase.rpc("account_statement", { p_project_id: id }) : Promise.resolve({ data: [] }),
-  ]);
-  const statements = (stmts ?? []) as Stmt[];
-  const current = statements.find((s) => s.is_current);
-  const statement = (rows ?? []) as StatementRow[];
-  const balance = Number(current?.closing_balance ?? statement.at(-1)?.balance ?? 0);
-  const totalDebit = statement.reduce((a, r) => a + Number(r.debit), 0);
-  const totalCredit = statement.reduce((a, r) => a + Number(r.credit), 0);
+  const { manage, current, statementCount, previous, statement, balance, totalDebit, totalCredit } = await loadProjectLedger({
+    params: [id],
+    searchParams: new URLSearchParams(),
+  });
 
   return (
     <div className="space-y-6">
@@ -102,11 +86,11 @@ export default async function LedgerPage({ params }: PageProps<"/projeler/[id]/f
         )}
       </Card>
 
-      {manage && statements.length > 1 && (
+      {manage && statementCount > 1 && (
         <Card>
           <CardHeader title="Önceki ekstreler" description="Yeni ekstre yüklendiğinde öncekiler arşivlenir." />
           <ul className="divide-y divide-border text-sm">
-            {statements.filter((s) => !s.is_current).map((s) => (
+            {previous.map((s) => (
               <li key={s.id} className="flex items-center justify-between gap-3 px-5 py-3">
                 <span className="flex items-center gap-2"><FileSpreadsheet className="size-4 text-muted" aria-hidden /> {s.file_name}</span>
                 <span className="flex items-center gap-3 text-muted">

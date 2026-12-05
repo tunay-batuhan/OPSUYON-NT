@@ -2,12 +2,12 @@ import { Card, CardHeader, cn } from "@/components/ui";
 import { ResetPasswordForm, StaffRoleForm } from "@/components/forms/user-forms";
 import { formatDateTime } from "@/lib/format";
 import { setUserActive } from "@/app/actions/users";
-import { loadUserDetail } from "./data";
+import { loadKullaniciHesap } from "@/lib/loaders/merkez";
 
 /** Kullanıcı detayı › Hesap sekmesi: parola, erişim (kısıtla/aktifleştir), merkez rolü. */
 export default async function UserAccountPage({ params }: PageProps<"/merkez/kullanicilar/[id]">) {
   const { id } = await params;
-  const { u, manage, isSelf, staffRoles } = await loadUserDetail(id);
+  const { u, manage, isSelf, staffRoles } = await loadKullaniciHesap({ params: [id], searchParams: new URLSearchParams() });
   return (
     <Card>
       <CardHeader title="Hesap" description={`Son giriş: ${formatDateTime(u.last_login_at)}`} />

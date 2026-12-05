@@ -1,26 +1,18 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ArrowDown, ArrowUp, ChevronLeft, ClipboardList, Flag, KeyRound, Printer, Trash2 } from "lucide-react";
 import { Badge, Card, CardHeader, EmptyState, Table, btn, cn, td } from "@/components/ui";
 import { ConfirmSubmit } from "@/components/confirm-dialog";
 import { PatrolPointName, PatrolPointsAddForm } from "@/components/forms/patrol-forms";
-import { PATROL_LINES } from "../lines";
-import { requireStaff } from "@/lib/auth";
-import { requireModule } from "@/lib/modules";
-import { getAccessibleProjects } from "@/lib/lookups";
-import { createClient } from "@/lib/supabase/server";
-import { PATROL_KEEP_DAYS, fmtDateTime, mapsUrl } from "@/lib/patrol";
+import { fmtDateTime, mapsUrl } from "@/lib/patrol";
+import { loadDevriyeNokta, type PatrolPointItem } from "@/lib/loaders/operasyon-devriye";
 import {
   generateProjectPin, movePatrolPoint, removePatrolPoint, removeProjectPin, resetPatrolPointLocation, setPatrolPointActive,
 } from "@/app/actions/patrol";
 
 export const metadata: Metadata = { title: "Devriye Noktaları" };
 
-/** Saklama süresinin başı (bu tarihten eski okutmalar silinmiştir). */
-const keepSince = () => new Date(Date.now() - PATROL_KEEP_DAYS * 86400000).toISOString();
-
-type Point = { id: string; name: string; code: string; kind: "nokta" | "tur"; is_active: boolean; lat: number | null; lng: number | null };
+type Point = PatrolPointItem;
 
 const linkBtn = "text-sm font-medium text-brand hover:underline";
 
@@ -56,29 +48,9 @@ function PointLocation({ p }: { p: Point }) {
  * son okutma, konum, etiket, pasife alma ve silme. Başlat/bitir etiketi listede yer almaz, silinmez, taşınmaz.
  */
 export default async function PatrolProjectPage({ params }: PageProps<"/devriye/noktalar/[id]">) {
-  await requireStaff("patrol.manage");
-  await requireModule("devriye");
   const { id } = await params;
-  const project = (await getAccessibleProjects()).find((p) => p.id === id && PATROL_LINES.includes(p.service_line));
-  if (!project) notFound();
-
-  const since = keepSince();
-  const supabase = await createClient();
-  const [{ data: pointRows }, { data: pinRow }, { data: scans }] = await Promise.all([
-    supabase.from("patrol_points").select("id, name, code, kind, is_active, lat, lng").eq("project_id", id).order("sort_order").order("name").order("id"),
-    supabase.from("patrol_pins").select("pin").eq("project_id", id).maybeSingle(),
-    supabase.from("patrol_scans").select("point_id, scanned_at").eq("project_id", id).gte("scanned_at", since).order("scanned_at", { ascending: false }).limit(5000),
-  ]);
-  const all = (pointRows ?? []) as Point[];
-  // başlat/bitir etiketi (kind 'tur') ayrı kartta; liste, sayı ve sıra yalnızca kontrol noktaları
-  const tour = all.find((p) => p.kind === "tur") ?? null;
-  const points = all.filter((p) => p.kind === "nokta");
-  const pin = (pinRow?.pin as string | undefined) ?? null;
-  const lastScan = new Map<string, string>();
-  for (const s of scans ?? []) if (!lastScan.has(s.point_id as string)) lastScan.set(s.point_id as string, s.scanned_at as string);
-  const activeCount = points.filter((p) => p.is_active).length;
-  const printCount = activeCount + (tour?.is_active ? 1 : 0);
-  const tourLast = tour ? lastScan.get(tour.id) : undefined;
+  const { project, tour, points, pin, lastScan: last, printCount, tourLast } = await loadDevriyeNokta({ params: [id], searchParams: new URLSearchParams() });
+  const lastScan = new Map(Object.entries(last));
 
   return (
     <>
@@ -88,7 +60,7 @@ export default async function PatrolProjectPage({ params }: PageProps<"/devriye/
             <ChevronLeft className="size-4" aria-hidden /> Tüm projeler
           </Link>
           <h2 className="mt-1 text-lg font-semibold">{project.name}</h2>
-          {project.organizations?.name && <p className="text-sm text-muted">{project.organizations.name}</p>}
+          {project.orgName && <p className="text-sm text-muted">{project.orgName}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
           <Link href={`/devriye/rapor?proje=${id}`} className={btn("secondary", "sm")}>

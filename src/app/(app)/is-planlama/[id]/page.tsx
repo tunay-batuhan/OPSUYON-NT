@@ -1,64 +1,24 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
-import { notFound } from "next/navigation";
 import { AlertTriangle, CheckCircle2, ChevronLeft, FileDown, Pencil } from "lucide-react";
 import { TaskRespond } from "@/components/tasks/task-respond";
 import { Badge, Card, CardHeader, Notice, PageHeader, btn, cn } from "@/components/ui";
 import { TaskForm } from "@/components/tasks/task-form";
 import { AddTaskFiles, ScheduleForm, TaskStatusButtons } from "@/components/tasks/task-manage";
 import { TaskFiles, TaskTimeline } from "@/components/tasks/task-parts";
-import { requireTaskAccess } from "@/lib/tasks";
-import { hasPermission } from "@/lib/auth";
-import { isUuid, str1 } from "@/lib/lookups";
-import { createClient } from "@/lib/supabase/server";
-import { formatDate, formatDateTime } from "@/lib/format";
-import { stageInfo, taskStage } from "@/lib/task-status";
-import { assignablePersonnel, assignableProjects, assignableStaff, withAssigneeNames } from "@/lib/task-data";
-import { isStaffTask, loadTaskDetail, taskPersonName } from "@/lib/task-detail";
+import { formatDateTime } from "@/lib/format";
+import { loadGorev } from "@/lib/loaders/operasyon-is-planlama";
+import { toSearchParams } from "@/lib/loaders/types";
 
 export const metadata: Metadata = { title: "Görev" };
 
 /** Görev sayfası: bilgiler, sorun / bitirdi bildirimi, tarih-saat, durum düğmeleri, dosyalar, geçmiş; ?duzenle=1 düzenleme. */
 export default async function TaskPage({ params, searchParams }: PageProps<"/is-planlama/[id]">) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
-  if (!isUuid(id)) notFound();
-  const user = await requireTaskAccess();
-  const supabase = await createClient();
-  const [detail, assignable] = await Promise.all([loadTaskDetail(supabase, id), assignableProjects(user)]);
-  if (!detail) notFound();
-  const { events, files } = detail;
-  const [t] = await withAssigneeNames([detail.task]);
-
-  // merkez görevi: bir merkez kullanıcısına atanmış (proje ve personel yok); görevi merkezde tasks.assign yetkisi olan yönetir
-  const staffTask = isStaffTask(t);
-  const canManage = staffTask ? hasPermission(user, "tasks.assign") : assignable.some((p) => p.id === t.project_id);
-  // görevin atandığı merkez kullanıcısı: kabul eder / sorun bildirir / bitirdim der
-  const isAssignee = staffTask && user.kind === "staff" && t.assignee_id === user.id;
-  const open = ["pending", "issue", "accepted"].includes(t.status);
-  const editing = canManage && open && str1(sp.duzenle) === "1";
-  const stage = taskStage(t);
-  const s = stageInfo(stage, staffTask);
-  const who = staffTask ? "Görevli" : "Personel";
-  const personName = taskPersonName(t);
-  const assigner = events.find((e) => e.kind === "created")?.actor_name ?? null;
-  const people = editing && t.project_id ? await assignablePersonnel([t.project_id]) : [];
-  const staffOptions = editing && staffTask ? await assignableStaff(user) : [];
-
-  const facts: [string, ReactNode][] = [
-    ...(staffTask
-      ? ([[who, personName], ["Tür", "Merkez görevi"]] as [string, ReactNode][])
-      : ([
-          ["Personel", personName],
-          ["Görevi", t.job ?? "—"],
-          ["Proje", [t.projects?.name, t.projects?.organizations?.name].filter(Boolean).join(" · ") || "—"],
-        ] as [string, ReactNode][])),
-    ["Görev yeri", t.location ?? "—"],
-    ["Görev tarihi", t.planned_date ? `${formatDate(t.planned_date)}${t.planned_time ? ` · ${t.planned_time.slice(0, 5)}` : ""}` : "Henüz verilmedi"],
-    ["Atayan", assigner ? `${assigner} · ${formatDateTime(t.created_at)}` : formatDateTime(t.created_at)],
-    ...(t.accepted_at ? ([["Kabul", formatDateTime(t.accepted_at)]] as [string, ReactNode][]) : []),
-    ...(t.completed_at ? ([["Tamamlandı", formatDateTime(t.completed_at)]] as [string, ReactNode][]) : []),
-  ];
+  const { t, events, files, staffTask, canManage, isAssignee, open, editing, stage, s, who, personName, people, staffOptions, facts } = await loadGorev({
+    params: [id],
+    searchParams: toSearchParams(sp),
+  });
 
   return (
     <>

@@ -1,6 +1,6 @@
-import { redirect } from "next/navigation";
+import { loadBordrolarim } from "@/lib/loaders/portal";
 
-/** Personel bordrosunu görmez (18 Kasım, müşteri isteği). Eski bağlantı Görevlerim'e döner. */
-export default function MyPayslipsPage() {
-  redirect("/gorevlerim");
+/** Personel bordrosunu görmez (18 Kasım, müşteri isteği). Eski bağlantı Görevlerim'e döner (loadBordrolarim). */
+export default async function MyPayslipsPage() {
+  return loadBordrolarim();
 }

@@ -1,6 +1,6 @@
-import { redirect } from "next/navigation";
+import { loadDefensesMoved } from "@/lib/loaders/personel";
 
 /** Savunmalar ve İhtarlar artık üst menüde ayrı sekme. */
-export default function DefensesMovedPage() {
-  redirect("/savunmalar");
+export default async function DefensesMovedPage() {
+  return loadDefensesMoved();
 }

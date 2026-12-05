@@ -3,36 +3,18 @@ import type { Metadata } from "next";
 import { ArrowRight, Check } from "lucide-react";
 import { Card, CardHeader, Notice, PageHeader, btn, cn } from "@/components/ui";
 import { Dashboard } from "@/components/dashboard";
-import { canAnywhere, hasPermission, requireStaff } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { loadMerkezAna } from "@/lib/loaders/merkez";
+import { toSearchParams } from "@/lib/loaders/types";
 
 export const metadata: Metadata = { title: "Ana Sayfa" };
 
 export default async function MerkezHome({ searchParams }: PageProps<"/merkez">) {
-  const user = await requireStaff();
-  const sp = await searchParams;
-  const supabase = await createClient();
-  const head = { count: "exact", head: true } as const;
-
-  const [orgs, projects, customers, personnel] = await Promise.all([
-    supabase.from("organizations").select("id", head),
-    supabase.from("projects").select("id", head),
-    supabase.from("profiles").select("id", head).eq("kind", "customer"),
-    supabase.from("personnel").select("id", head),
-  ]);
-
-  const steps = [
-    { n: 1, title: "Firma ekle", text: "Hizmet verdiğiniz müşteri firmayı tanımlayın.", href: "/merkez/firmalar/ekle", done: (orgs.count ?? 0) > 0, perm: "organizations.manage" },
-    { n: 2, title: "Proje oluştur", text: "Firmaya bağlı proje açın, hizmet alanını seçin.", href: "/merkez/projeler/ekle", done: (projects.count ?? 0) > 0, perm: "projects.manage" },
-    { n: 3, title: "Müşteri hesabı aç", text: "Kullanıcı adı ve parola üretip müşteriye iletin.", href: "/merkez/kullanicilar/musteri-ekle", done: (customers.count ?? 0) > 0, perm: "users.manage" },
-    { n: 4, title: "Personel ekle", text: "Personeli havuza ekleyip projelere atayın.", href: "/merkez/personel/ekle", done: (personnel.count ?? 0) > 0, perm: "personnel.manage" },
-  ].filter((s) => hasPermission(user, s.perm));
-  const allDone = steps.every((s) => s.done);
+  const { user, noAccess, steps, allDone, canManageUsers } = await loadMerkezAna({ params: [], searchParams: toSearchParams(await searchParams) });
 
   return (
     <>
       <PageHeader title="Ana Sayfa" description="Operasyonun anlık özeti." />
-      {sp.yetki === "yok" && (
+      {noAccess && (
         <div className="mb-6"><Notice tone="warning">Bu bölüme erişim yetkiniz bulunmuyor.</Notice></div>
       )}
 
@@ -69,7 +51,7 @@ export default async function MerkezHome({ searchParams }: PageProps<"/merkez">)
         </Card>
       )}
 
-      {canAnywhere(user, "users.manage") && (
+      {canManageUsers && (
         <Card className="mt-6">
           <div className="flex flex-wrap items-center justify-between gap-4 p-5">
             <div>

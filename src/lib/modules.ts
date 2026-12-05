@@ -1,5 +1,5 @@
 import "server-only";
-import { cache } from "react";
+import { cache } from "@/lib/request-cache";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { canAnywhere, getCurrentUser } from "@/lib/auth";

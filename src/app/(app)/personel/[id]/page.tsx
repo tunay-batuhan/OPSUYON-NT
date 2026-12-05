@@ -1,37 +1,14 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
-import { notFound, redirect } from "next/navigation";
 import { Check, ChevronLeft, ChevronRight, Minus } from "lucide-react";
 import { Card, CardHeader, PageHeader, Table, cn, td, tdNum } from "@/components/ui";
 import { DownloadLink } from "@/components/doc-ui";
-import { allowedCodes } from "@/components/personnel-file";
-import { canAnywhere, requireUser } from "@/lib/auth";
-import { getEnabledModules } from "@/lib/modules";
-import { getLineNames } from "@/lib/lines";
-import { isUuid } from "@/lib/lookups";
-import { createClient } from "@/lib/supabase/server";
-import { LEAVE_TYPE_LABELS, formatDate, formatNumber } from "@/lib/format";
-import { leaveDeducts, tenureLabel } from "@/lib/leave-law";
-import { FILE_SECTIONS, requiredCodes, sectionCodes, type FileSection } from "@/lib/personnel-file";
-import { personnelListQuery } from "../list-query";
+import { formatDate, formatNumber } from "@/lib/format";
 import { PersonnelAccountCard } from "@/components/personnel-account";
-import { PERSONNEL_LOGIN_URL, loadPersonnelAccount } from "@/lib/personnel-account";
+import { loadPersonnelDetail, type PersonnelDetailData, type PersonnelDoc as Doc } from "@/lib/loaders/personel";
+import { toSearchParams } from "@/lib/loaders/types";
 
 export const metadata: Metadata = { title: "Personel" };
-
-type Person = {
-  id: string;
-  full_name: string;
-  title: string | null;
-  hire_date: string | null;
-  personnel_assignments: { position: string | null; start_date: string; end_date: string | null; projects: { name: string; service_line: string } | null }[];
-};
-type Doc = { id: string; title: string; file_name: string; created_at: string; category_code: string };
-type Balance = { entitled_days: number; carried_days: number; used_days: number; remaining_days: number };
-type LeaveRecord = { id: string; leave_type: string; start_date: string; end_date: string | null; days: number };
-
-const flatSections = (s: FileSection[]): FileSection[] => s.flatMap((x) => [...(x.code ? [x] : []), ...flatSections(x.children ?? [])]);
 
 /**
  * Müşteri: bir personelin her şeyi tek sayfada — özlük evrak durumu, yıllık izin, eğitimler,
@@ -39,80 +16,20 @@ const flatSections = (s: FileSection[]): FileSection[] => s.flatMap((x) => [...(
  * Doğum tarihi, adres, telefon gibi kişisel bilgiler müşteriye gösterilmez.
  */
 export default async function PersonnelDetailPage({ params, searchParams }: PageProps<"/personel/[id]">) {
-  const user = await requireUser();
   const [{ id }, sp] = await Promise.all([params, searchParams]);
-  if (user.kind === "staff") redirect(isUuid(id) ? `/merkez/personel/${id}` : "/merkez/personel");
-  if (!isUuid(id) || !canAnywhere(user, "personnel.read")) notFound();
-
-  const supabase = await createClient();
-  const [{ data }, on, lineNames, acc] = await Promise.all([
-    supabase
-      .from("personnel")
-      .select("id, full_name, title, hire_date, personnel_assignments(position, start_date, end_date, projects(name, service_line))")
-      .eq("id", id)
-      .maybeSingle(),
-    getEnabledModules(),
-    getLineNames(),
-    loadPersonnelAccount(user, id),
-  ]);
-  if (!data) notFound(); // RLS ile görünmeyen personel
-  const person = data as unknown as Person;
-  const active = person.personnel_assignments.find((a) => !a.end_date && a.projects);
-  const lastAssignment = active ?? [...person.personnel_assignments].sort((a, b) => b.start_date.localeCompare(a.start_date))[0];
-  const project = lastAssignment?.projects ?? null;
-  const line = project ? lineNames[project.service_line] ?? project.service_line : null;
-
-  const can = (perm: string) => canAnywhere(user, perm);
-  const show = {
-    ozluk: on.has("personel_ozluk") && (can("personnel.files.read") || can("contracts.read")),
-    izin: on.has("personel_izin") && can("leaves.read"),
-    egitim: on.has("personel_egitim") && can("trainings.read"),
-    kiyafet: on.has("personel_kiyafet") && can("uniform.read"),
-    savunma: on.has("personel_savunma") && can("defenses.read"),
-  };
-  const codes = [
-    ...(show.ozluk ? sectionCodes(FILE_SECTIONS) : []),
-    ...(show.izin ? ["yillik_izin"] : []),
-    ...(show.egitim ? ["egitim"] : []),
-    ...(show.kiyafet ? ["kiyafet_ekipman"] : []),
-    ...(show.savunma ? ["savunma", "ihtar"] : []),
-  ];
-  const year = new Date().getFullYear();
-  const [docsRes, ozlukAllowed, balRes, recRes] = await Promise.all([
-    codes.length
-      ? supabase.from("documents").select("id, title, file_name, created_at, category_code").eq("personnel_id", id).in("category_code", codes).order("created_at", { ascending: false }).limit(500)
-      : Promise.resolve({ data: [] }),
-    show.ozluk ? allowedCodes(requiredCodes(FILE_SECTIONS)) : Promise.resolve(new Set<string>()),
-    show.izin
-      ? supabase.from("leave_balances").select("entitled_days, carried_days, used_days, remaining_days").eq("personnel_id", id).eq("year", year).maybeSingle()
-      : Promise.resolve({ data: null }),
-    show.izin
-      ? supabase.from("leave_records").select("id, leave_type, start_date, end_date, days").eq("personnel_id", id).gte("start_date", `${year}-01-01`).lte("start_date", `${year}-12-31`).order("start_date", { ascending: false })
-      : Promise.resolve({ data: [] }),
-  ]);
-  const docs = (docsRes.data ?? []) as Doc[];
-  const byCat = (...cats: string[]) => docs.filter((d) => cats.includes(d.category_code));
-
-  const back = personnelListQuery(sp);
-  const facts: [string, ReactNode][] = [
-    ["Görev", lastAssignment?.position ?? person.title ?? "—"],
-    ["Hizmet", line ?? "—"],
-    ["Proje", project?.name ?? "—"],
-    ["Durum", active ? "Aktif" : "Ayrıldı"],
-    ["İşe giriş", formatDate(person.hire_date)],
-    ["Çalışma süresi", tenureLabel(person.hire_date) ?? "—"],
-  ];
+  const { backHref, fullName, description, facts, active, account, canManageAccount, loginUrl, ozluk, leave, egitim, kiyafet, savunma } =
+    await loadPersonnelDetail({ params: [id], searchParams: toSearchParams(sp) });
 
   return (
     <>
       <PageHeader
         eyebrow={
-          <Link href={`/personel${back}`} className="inline-flex items-center gap-1 hover:text-fg">
+          <Link href={backHref} className="inline-flex items-center gap-1 hover:text-fg">
             <ChevronLeft className="size-4" aria-hidden /> Personel
           </Link>
         }
-        title={person.full_name}
-        description={[lastAssignment?.position ?? person.title, line, project?.name].filter(Boolean).join(" · ") || undefined}
+        title={fullName}
+        description={description ?? undefined}
       />
 
       <Card className="mb-6">
@@ -126,42 +43,40 @@ export default async function PersonnelDetailPage({ params, searchParams }: Page
         </dl>
       </Card>
 
-      {(acc.canManage || acc.account) && (
+      {(canManageAccount || account) && (
         <div className="mb-6">
           <PersonnelAccountCard
             personnelId={id}
-            fullName={person.full_name}
-            account={acc.account}
-            canManage={acc.canManage}
-            loginUrl={PERSONNEL_LOGIN_URL}
+            fullName={fullName}
+            account={account}
+            canManage={canManageAccount}
+            loginUrl={loginUrl}
             terminated={!active}
           />
         </div>
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        {show.ozluk && <OzlukCard id={id} docs={docs} allowed={ozlukAllowed} />}
-        {show.izin && <LeaveCard balance={balRes.data as Balance | null} records={(recRes.data ?? []) as LeaveRecord[]} docs={byCat("yillik_izin")} year={year} />}
-        {show.egitim && (
+        {ozluk && <OzlukCard id={id} ozluk={ozluk} />}
+        {leave && <LeaveCard leave={leave} />}
+        {egitim && (
           <DocCard
             title="Eğitimler"
-            docs={byCat("egitim")}
+            docs={egitim}
             empty="Bu personel için yüklenmiş eğitim belgesi yok."
             more={{ href: `/egitimler/${id}`, label: "Eğitim sayfası" }}
           />
         )}
-        {show.kiyafet && <DocCard title="Kıyafet ve Ekipman" docs={byCat("kiyafet_ekipman")} empty="Kıyafet ve ekipman teslim tutanağı yüklenmemiş." />}
-        {show.savunma && <DocCard title="Savunmalar ve İhtarlar" docs={byCat("savunma", "ihtar")} empty="Savunma tutanağı veya ihtar yok." />}
+        {kiyafet && <DocCard title="Kıyafet ve Ekipman" docs={kiyafet} empty="Kıyafet ve ekipman teslim tutanağı yüklenmemiş." />}
+        {savunma && <DocCard title="Savunmalar ve İhtarlar" docs={savunma} empty="Savunma tutanağı veya ihtar yok." />}
       </div>
     </>
   );
 }
 
 /** Özlük: hangi evrak türleri yüklü, hangileri eksik; ayrıntı için Özlük Evrakları sayfası. */
-function OzlukCard({ id, docs, allowed }: { id: string; docs: Doc[]; allowed: Set<string> }) {
-  const have = new Set(docs.map((d) => d.category_code));
-  const items = flatSections(FILE_SECTIONS).filter((s) => s.code && !s.optional && allowed.has(s.code));
-  const done = items.filter((s) => have.has(s.code!)).length;
+function OzlukCard({ id, ozluk }: { id: string; ozluk: NonNullable<PersonnelDetailData["ozluk"]> }) {
+  const { items, done } = ozluk;
   return (
     <Card className="lg:col-span-2">
       <CardHeader
@@ -172,7 +87,7 @@ function OzlukCard({ id, docs, allowed }: { id: string; docs: Doc[]; allowed: Se
       {items.length > 0 && (
         <ul className="grid gap-x-6 gap-y-2 px-5 py-4 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((s) => {
-            const ok = have.has(s.code!);
+            const { ok } = s;
             return (
               <li key={s.code} className="flex items-center gap-2 text-sm">
                 <span className={cn("grid size-5 shrink-0 place-items-center rounded-full", ok ? "bg-success-soft text-success" : "bg-surface-2 text-muted")}>
@@ -190,11 +105,8 @@ function OzlukCard({ id, docs, allowed }: { id: string; docs: Doc[]; allowed: Se
 }
 
 /** Yıllık izin: bu yılın hak edilen / kullanılan / kalan günü, izin kayıtları ve imzalı izin formları. */
-function LeaveCard({ balance, records, docs, year }: { balance: Balance | null; records: LeaveRecord[]; docs: Doc[]; year: number }) {
-  const deducted = records.filter((r) => leaveDeducts(r.leave_type)).reduce((s, r) => s + Number(r.days), 0);
-  const n = balance
-    ? { total: Number(balance.entitled_days) + Number(balance.carried_days), used: Number(balance.used_days) + deducted, left: Number(balance.remaining_days) - deducted }
-    : null;
+function LeaveCard({ leave }: { leave: NonNullable<PersonnelDetailData["leave"]> }) {
+  const { numbers: n, records, docs, year } = leave;
   return (
     <Card>
       <CardHeader title={`Yıllık İzin ${year}`} description={n ? "Yalnızca yıllık izin bakiyeden düşer; babalık, evlilik gibi yasal izinler düşmez." : "Bu yıl için izin bakiyesi henüz girilmemiş."} />
@@ -210,8 +122,8 @@ function LeaveCard({ balance, records, docs, year }: { balance: Balance | null; 
           {records.map((r) => (
             <tr key={r.id}>
               <td className={td}>
-                {LEAVE_TYPE_LABELS[r.leave_type] ?? r.leave_type}
-                {!leaveDeducts(r.leave_type) && <p className="text-xs text-muted">Yıllık izinden düşmez</p>}
+                {r.label}
+                {!r.deducts && <p className="text-xs text-muted">Yıllık izinden düşmez</p>}
               </td>
               <td className={cn(td, "whitespace-nowrap")}>{formatDate(r.start_date)}{r.end_date && r.end_date !== r.start_date ? ` – ${formatDate(r.end_date)}` : ""}</td>
               <td className={tdNum}>{formatNumber(r.days)}</td>

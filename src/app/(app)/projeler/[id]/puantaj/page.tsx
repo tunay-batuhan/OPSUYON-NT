@@ -1,66 +1,17 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { Card, CardHeader, EmptyState, Table, cn, inputCls, td, tdNum } from "@/components/ui";
 import { TimesheetForm } from "@/components/forms/ops-forms";
 import { MONTHS, formatNumber } from "@/lib/format";
-import { can, getProjectContext } from "@/lib/project";
-import { createClient } from "@/lib/supabase/server";
 import { NavForm } from "@/components/nav-progress";
-
-type Row = {
-  id: string;
-  personnel_id: string;
-  worked_days: number;
-  leave_days: number;
-  absence_days: number;
-  overtime_hours: number;
-  note: string | null;
-  personnel: { full_name: string } | null;
-};
+import { loadProjectTimesheets } from "@/lib/loaders/projeler";
+import { toSearchParams } from "@/lib/loaders/types";
 
 export default async function TimesheetsPage({ params, searchParams }: PageProps<"/projeler/[id]/puantaj">) {
   const { id } = await params;
-  const sp = await searchParams;
-  const ctx = await getProjectContext(id);
-  if (!can(ctx, "timesheets.read")) notFound();
-
-  const supabase = await createClient();
-  const now = new Date();
-  const year = Number(typeof sp.yil === "string" ? sp.yil : now.getFullYear());
-  const month = Number(typeof sp.ay === "string" ? sp.ay : now.getMonth() + 1);
-
-  const { data } = await supabase
-    .from("timesheets")
-    .select("id, personnel_id, worked_days, leave_days, absence_days, overtime_hours, note, personnel(full_name)")
-    .eq("project_id", id)
-    .eq("period_year", year)
-    .eq("period_month", month);
-  const rows = ((data ?? []) as unknown as Row[]).sort((a, b) =>
-    (a.personnel?.full_name ?? "").localeCompare(b.personnel?.full_name ?? "", "tr"),
-  );
-
-  const manage = can(ctx, "timesheets.manage");
-  const people = manage
-    ? ((
-        await supabase
-          .from("personnel_assignments")
-          .select("personnel(id, full_name)")
-          .eq("project_id", id)
-          .is("end_date", null)
-      ).data ?? []) as unknown as { personnel: { id: string; full_name: string } | null }[]
-    : [];
-
-  const total = rows.reduce(
-    (a, r) => ({
-      worked: a.worked + Number(r.worked_days),
-      leave: a.leave + Number(r.leave_days),
-      absence: a.absence + Number(r.absence_days),
-      ot: a.ot + Number(r.overtime_hours),
-    }),
-    { worked: 0, leave: 0, absence: 0, ot: 0 },
-  );
-
-  const years = [now.getFullYear() + 1, now.getFullYear(), now.getFullYear() - 1, now.getFullYear() - 2];
+  const { year, month, years, rows, total, manage, people } = await loadProjectTimesheets({
+    params: [id],
+    searchParams: toSearchParams(await searchParams),
+  });
 
   return (
     <div className="space-y-6">
@@ -121,7 +72,7 @@ export default async function TimesheetsPage({ params, searchParams }: PageProps
             projectId={id}
             year={year}
             month={month}
-            people={people.flatMap((p) => (p.personnel ? [{ value: p.personnel.id, label: p.personnel.full_name }] : []))}
+            people={people}
           />
         </Card>
       )}

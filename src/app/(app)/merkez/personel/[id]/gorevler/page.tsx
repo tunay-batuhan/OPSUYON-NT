@@ -1,37 +1,16 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { Badge, Card, CardHeader, EmptyState, Table, td } from "@/components/ui";
 import { EndAssignmentButton } from "@/components/end-assignment-button";
-import { hasPermission, requireStaff } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
-import { formatDate, isoDayInTurkey } from "@/lib/format";
+import { formatDate } from "@/lib/format";
+import { loadPersonelGorevler } from "@/lib/loaders/merkez";
 
 export const metadata: Metadata = { title: "Proje görevlendirmeleri" };
-
-type Assignment = {
-  id: string;
-  position: string | null;
-  start_date: string;
-  end_date: string | null;
-  projects: { id: string; name: string; organizations: { name: string } | null } | null;
-  personnel: { full_name: string } | null;
-};
 
 /** Personel detayı › Proje görevlendirmeleri sekmesi (aynı anda en fazla 1 aktif proje). */
 export default async function PersonnelAssignmentsPage({ params }: PageProps<"/merkez/personel/[id]/gorevler">) {
   const { id } = await params;
-  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const user = await requireStaff("personnel.read");
-  const manage = hasPermission(user, "personnel.manage");
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("personnel_assignments")
-    .select("id, position, start_date, end_date, projects(id, name, organizations(name)), personnel(full_name)")
-    .eq("personnel_id", id)
-    .order("start_date", { ascending: false });
-  const rows = (data ?? []) as unknown as Assignment[];
-  const today = isoDayInTurkey();
+  const { rows, manage, today } = await loadPersonelGorevler({ params: [id], searchParams: new URLSearchParams() });
 
   return (
     <Card>

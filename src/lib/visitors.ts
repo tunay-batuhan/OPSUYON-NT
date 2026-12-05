@@ -1,5 +1,5 @@
 import "server-only";
-import { cache } from "react";
+import { cache } from "@/lib/request-cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { canAnywhere, hasPermission, type CurrentUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";

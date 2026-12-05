@@ -1,6 +1,6 @@
-import { redirect } from "next/navigation";
+import { loadModuller } from "@/lib/loaders/merkez";
 
 /** Eski adres: Müşteri modülleri artık Roller ve yetkiler › Müşteri ekranları sekmesinde. */
-export default function ModulesRedirect() {
-  redirect("/merkez/yetkiler/musteri-ekranlari");
+export default async function ModulesRedirect() {
+  return loadModuller();
 }

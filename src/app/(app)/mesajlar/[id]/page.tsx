@@ -1,34 +1,14 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { Badge, Card, PageHeader, cn } from "@/components/ui";
 import { MessageForm } from "@/components/forms/ops-forms";
-import { hasPermission, requireUser } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/lib/format";
-import { markThreadRead, setThreadStatus } from "@/app/actions/messages";
-import type { Message, Thread } from "@/lib/types";
-
-type MessageRow = Message & { sender_name: string; sender_kind: "staff" | "customer" };
+import { setThreadStatus } from "@/app/actions/messages";
+import { loadMesaj } from "@/lib/loaders/operasyon-mesajlar";
 
 export default async function ThreadPage({ params }: PageProps<"/mesajlar/[id]">) {
-  const { id } = await params;
-  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const user = await requireUser();
-  const supabase = await createClient();
-
-  const { data: thread } = await supabase
-    .from("threads")
-    .select("*, projects(name, organizations(name))")
-    .eq("id", id)
-    .maybeSingle();
-  if (!thread) notFound();
-  const t = thread as unknown as Thread;
-
-  const { data } = await supabase.from("messages").select("*").eq("thread_id", id).order("created_at");
-  const messages = (data ?? []) as unknown as MessageRow[];
-  await markThreadRead(id);
-  const canManage = hasPermission(user, "messages.manage");
+  const { id: rawId } = await params;
+  const { id, thread: t, messages, userId, kind, canManage } = await loadMesaj({ params: [rawId], searchParams: new URLSearchParams() });
 
   return (
     <>
@@ -57,13 +37,13 @@ export default async function ThreadPage({ params }: PageProps<"/mesajlar/[id]">
       <Card className="mx-auto max-w-3xl">
         <ol className="space-y-4 p-5">
           {messages.map((m) => {
-            const mine = m.sender_id === user.id;
+            const mine = m.sender_id === userId;
             const fromCenter = m.sender_kind === "staff";
             return (
               <li key={m.id} className={cn("flex", mine ? "justify-end" : "justify-start")}>
                 <div className={cn("max-w-[85%] rounded-2xl px-4 py-3", mine ? "bg-brand text-brand-fg" : "bg-surface-2")}>
                   <p className={cn("mb-1 text-xs font-medium", mine ? "opacity-80" : "text-muted")}>
-                    {mine ? "Siz" : fromCenter && user.kind === "customer" ? `Merkez · ${m.sender_name}` : m.sender_name}
+                    {mine ? "Siz" : fromCenter && kind === "customer" ? `Merkez · ${m.sender_name}` : m.sender_name}
                     {" · "}
                     {formatDateTime(m.created_at)}
                   </p>

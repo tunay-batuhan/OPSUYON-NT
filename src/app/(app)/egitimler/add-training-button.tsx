@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { FilePlus2 } from "lucide-react";
 import { btn } from "@/components/ui";
-import { hasPermission, type CurrentUser } from "@/lib/auth";
 
 /**
  * Merkez: "Eğitim ekle" → personel evrakı ekleme ekranı, kategori "Eğitim" seçili (personel verilirse o da seçili).
- * Müşteride ya da evrak yükleme yetkisi olmayan merkez kullanıcısında hiç görünmez.
+ * Müşteride ya da evrak yükleme yetkisi olmayan merkez kullanıcısında hiç görünmez (`show`: loader hesaplar,
+ * src/lib/loaders/operasyon-personel-belgeler.ts).
  */
-export function AddTrainingButton({ user, personnelId, variant = "primary" }: { user: CurrentUser; personnelId?: string; variant?: "primary" | "secondary" }) {
-  if (user.kind === "customer" || !hasPermission(user, "documents.manage")) return null;
+export function AddTrainingButton({ show, personnelId, variant = "primary" }: { show: boolean; personnelId?: string; variant?: "primary" | "secondary" }) {
+  if (!show) return null;
   const q = new URLSearchParams({ kategori: "egitim" });
   if (personnelId) q.set("personel", personnelId);
   return (

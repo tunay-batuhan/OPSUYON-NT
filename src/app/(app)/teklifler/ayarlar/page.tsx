@@ -1,35 +1,17 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { Card, CardHeader } from "@/components/ui";
 import { OfferSettingsForm } from "@/components/offers/offer-settings-form";
-import { hasPermission, requireStaff } from "@/lib/auth";
-import { formatNumber } from "@/lib/format";
-import { paramsToForm } from "@/lib/schemas-offers";
-import { loadOfferSettings } from "../data";
+import { loadTeklifAyarlari } from "@/lib/loaders/finans";
 
 export const metadata: Metadata = { title: "Teklif ayarları" };
 
 export default async function OfferSettingsPage() {
-  const user = await requireStaff();
-  if (!hasPermission(user, "offers.manage")) redirect("/teklifler");
-  const s = await loadOfferSettings();
+  const { defaults } = await loadTeklifAyarlari();
   return (
     <div className="max-w-3xl space-y-6">
       <Card>
         <CardHeader title="Yeni teklif varsayılanları ve maliyet oranları" description="Her teklifte ayrıca değiştirilebilir. Kayıtlı teklifler bu ayardan etkilenmez." />
-        <OfferSettingsForm
-          defaults={{
-            fee_per_person: formatNumber(s.fee_per_person),
-            vat_rate: formatNumber(s.vat_rate),
-            validity_days: String(s.validity_days),
-            services: s.services.join("\n"),
-            profit_pct: formatNumber(s.profit_pct),
-            params: paramsToForm(s.cost_params),
-            fund_severance: s.cost_params.severance > 0,
-            fund_leave: s.cost_params.leave > 0,
-            fund_holiday: s.cost_params.holiday > 0,
-          }}
-        />
+        <OfferSettingsForm defaults={defaults} />
       </Card>
     </div>
   );

@@ -2,32 +2,15 @@ import { CalendarDays, FileText, Users, Wallet } from "lucide-react";
 import { Card, CardHeader, Notice, Stat } from "@/components/ui";
 import { ProjectEditForm } from "@/components/forms/admin-forms";
 import { formatDate, formatMoney, formatPeriod } from "@/lib/format";
-import { can, getProjectContext } from "@/lib/project";
-import { createClient } from "@/lib/supabase/server";
-import type { StatementRow } from "@/lib/types";
+import { loadProjectOverview } from "@/lib/loaders/projeler";
+import { toSearchParams } from "@/lib/loaders/types";
 
 export default async function ProjectOverview({ params, searchParams }: PageProps<"/projeler/[id]">) {
   const { id } = await params;
-  const granted = Number((await searchParams).erisim) || 0;
-  const ctx = await getProjectContext(id);
-  const { project } = ctx;
-  const supabase = await createClient();
-
-  const [personnel, lastSheet, docs, ledger] = await Promise.all([
-    can(ctx, "personnel.read")
-      ? supabase.from("personnel_assignments").select("id", { count: "exact", head: true }).eq("project_id", id).is("end_date", null)
-      : null,
-    can(ctx, "timesheets.read")
-      ? supabase.from("timesheets").select("period_year, period_month").eq("project_id", id)
-          .order("period_year", { ascending: false }).order("period_month", { ascending: false }).limit(1).maybeSingle()
-      : null,
-    supabase.from("documents").select("id", { count: "exact", head: true }).eq("project_id", id),
-    can(ctx, "ledger.read") ? supabase.rpc("account_statement", { p_project_id: id }) : null,
-  ]);
-
-  const statement = (ledger?.data as StatementRow[] | null) ?? [];
-  const balance = statement.at(-1)?.balance ?? 0;
-  const canEdit = can(ctx, "projects.manage");
+  const { granted, project, activePersonnel, lastSheet, docCount, balance, canEdit } = await loadProjectOverview({
+    params: [id],
+    searchParams: toSearchParams(await searchParams),
+  });
 
   return (
     <div className="space-y-6">
@@ -37,16 +20,16 @@ export default async function ProjectOverview({ params, searchParams }: PageProp
         </Notice>
       )}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {personnel && <Stat label="Aktif personel" value={personnel.count ?? 0} icon={Users} />}
+        {activePersonnel !== null && <Stat label="Aktif personel" value={activePersonnel} icon={Users} />}
         {lastSheet && (
           <Stat
             label="Son puantaj dönemi"
-            value={lastSheet.data ? formatPeriod(lastSheet.data.period_year, lastSheet.data.period_month) : "—"}
+            value={lastSheet.period ? formatPeriod(lastSheet.period.year, lastSheet.period.month) : "—"}
             icon={CalendarDays}
           />
         )}
-        <Stat label="Erişilebilir belge" value={docs.count ?? 0} icon={FileText} />
-        {ledger && (
+        <Stat label="Erişilebilir belge" value={docCount} icon={FileText} />
+        {balance !== null && (
           <Stat
             label="Cari bakiye"
             value={formatMoney(balance)}

@@ -1,37 +1,21 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { redirect } from "next/navigation";
 import { AlertTriangle, ChevronDown, CircleCheck, FileDown, MapPinOff, Route, TriangleAlert } from "lucide-react";
 import { Badge, Card, CardHeader, EmptyState, Stat, Table, btn, cn, td, tdNum } from "@/components/ui";
-import { FilterBar, type FilterField } from "@/components/filter-bar";
+import { FilterBar } from "@/components/filter-bar";
 import { Pagination } from "@/components/pagination";
-import { requireAccess } from "@/lib/modules";
-import { getAccessibleProjects, isUuid, str1 } from "@/lib/lookups";
-import { pageCount, pageHref, pagingFrom } from "@/lib/paging";
-import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { assembleTour, asTours, fetchAll, scannerNames, scansOfTours, toursQuery, type TourFilter, type TourScanRaw } from "@/lib/patrol-report";
 import {
-  PATROL_KEEP_DAYS, TOUR_COLUMNS, TOUR_STATUS, checkpointStats, dayRange, fmtClock, fmtDay, fmtDayLong, istanbulDay, isTourStatus,
-  locationLabel, mapsUrl, scannedPointNames, tourDuration, tourStatus, type TourReportTour, type TourStatus,
+  TOUR_STATUS, fmtClock, fmtDay, istanbulDay, locationLabel, mapsUrl, scannedPointNames, tourDuration, type TourReportTour,
 } from "@/lib/patrol";
+import { loadDevriyeRapor, type PatrolScan } from "@/lib/loaders/operasyon-devriye";
+import { toSearchParams } from "@/lib/loaders/types";
 
 export const metadata: Metadata = { title: "Devriye Kayıtları" };
 
 const PATH = "/devriye/rapor";
-const PAGE = 10;
-/** Tur dışı (eski sistem) okutmalardan en fazla bu kadarı listelenir. */
-const LEGACY_LIMIT = 300;
 
-type Scan = { id: string; project_id: string; point_id: string; scanned_at: string; personnel_id: string | null; scanned_by: string | null; lat: number | null; lng: number | null; distance_m: number | null; accuracy_m: number | null };
-type PointRow = { id: string; project_id: string; name: string; is_active: boolean; kind: "nokta" | "tur" };
-type SummaryRow = { id: string; project_id: string; end_kind: TourReportTour["end_kind"]; missed: unknown };
+type Scan = PatrolScan;
 
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
-/** Bugünden `n` gün önce (Türkiye saatiyle, YYYY-AA-GG). */
-const daysAgo = (n: number) => istanbulDay(new Date(Date.now() - n * 86400000));
-/** Filtredeki durum seçenekleri (liste sırası) */
-const STATUS_ORDER: TourStatus[] = ["tamam", "eksik", "zaman_asimi", "devam", "yeni_tur"];
 const EMPTY_HELP = "Devriye, “Devriye başlat / bitir” QR'ı okutulunca başlar; turlar burada listelenir.";
 
 /** Konum hücresi: haritaya bağlantı, uzaksa kırmızı uyarı, yanında telefonun isabet payı. */
@@ -158,130 +142,16 @@ function TourItem({ t, projectLabel, pointName }: { t: TourReportTour; projectLa
  * Kayıtlar PATROL_KEEP_DAYS gün saklanır.
  */
 export default async function PatrolRecordsPage({ searchParams }: PageProps<"/devriye/rapor">) {
-  const user = await requireAccess("devriye", "patrol.read");
-  // Okumadan önce: zaman aşımına uğramış açık turlar kapansın (durumlar doğru görünsün), 1 aydan eskiler silinsin
-  await createAdminClient().rpc("purge_old_patrol_data");
-
   const sp = await searchParams;
-  const today = daysAgo(0);
-  const oldest = daysAgo(PATROL_KEEP_DAYS - 1);
-  // Tarih aralığı: boş/geçersizse bugün; saklama süresinin dışına taşmaz; ters girilirse yer değiştirir
-  const pick = (v: string | undefined, fallback: string) => (v && DAY.test(v) ? (v < oldest ? oldest : v > today ? today : v) : fallback);
-  let start = pick(str1(sp.bas), today);
-  let end = pick(str1(sp.bit), str1(sp.bas) && DAY.test(str1(sp.bas)!) ? start : today);
-  if (start > end) [start, end] = [end, start];
-  const oneDay = start === end;
-  const durum = str1(sp.durum);
-  const status = isTourStatus(durum) ? durum : null;
-  const person = str1(sp.personel)?.trim().slice(0, 60) || null;
-
-  const supabase = await createClient();
-  const [projects, { data: pointRows }] = await Promise.all([
-    getAccessibleProjects(),
-    supabase.from("patrol_points").select("id, project_id, name, is_active, kind").order("sort_order").order("name"),
-  ]);
-  const points = (pointRows ?? []) as PointRow[];
-  const checkpoints = points.filter((p) => p.kind !== "tur"); // başlat/bitir etiketi kontrol noktası sayılmaz
-  const tourPointIds = new Set(points.filter((p) => p.kind === "tur").map((p) => p.id));
-  const withPoints = new Set(checkpoints.map((p) => p.project_id));
-  const patrolProjects = projects.filter((p) => withPoints.has(p.id));
-  // Müşterinin devriye yapılan tek projesi varsa seçtirmeye gerek yok: o proje kendiliğinden seçilir, filtre gizlenir
-  const single = user.kind === "customer" && patrolProjects.length === 1 ? patrolProjects[0].id : null;
-  const projectId = single ?? str1(sp.proje);
-  const hasProject = isUuid(projectId);
-
-  const projectName = new Map(projects.map((p) => [p.id, p.name]));
-  const pointName = new Map(points.map((p) => [p.id, p.name]));
-  const activeByProject = new Map<string, PointRow[]>();
-  for (const p of checkpoints) if (p.is_active) activeByProject.set(p.project_id, [...(activeByProject.get(p.project_id) ?? []), p]);
-  // izlenen projeler: seçili proje ya da aktif noktası olan tüm erişilebilir projeler
-  const shownProjects = (hasProject ? patrolProjects.filter((p) => p.id === projectId) : patrolProjects).filter((p) => (activeByProject.get(p.id)?.length ?? 0) > 0);
-
-  const range = { from: dayRange(start).from, to: dayRange(end).to };
-  const filter: TourFilter = { projectId: hasProject ? projectId : null, from: range.from, to: range.to, status, person };
-  const paging = pagingFrom(sp, PAGE);
-  // aralığın son gününde başlayıp gece yarısını geçen turların okutmaları da sayılsın
-  const scanTo = new Date(Date.parse(range.to) + 86400000).toISOString();
-
-  let legacyQ = supabase
-    .from("patrol_scans")
-    .select("id, project_id, point_id, scanned_at, personnel_id, scanned_by, lat, lng, distance_m, accuracy_m", { count: "exact" })
-    .is("tour_id", null)
-    .gte("scanned_at", range.from)
-    .lt("scanned_at", range.to);
-  if (hasProject) legacyQ = legacyQ.eq("project_id", projectId);
-
-  const [list, summaryRows, pairs, legacyRes] = await Promise.all([
-    toursQuery(supabase, TOUR_COLUMNS, filter, true).range(paging.from, paging.to),
-    // özet: durum filtresinden bağımsız (tarih, proje, personel)
-    fetchAll<SummaryRow>((a, b) => toursQuery(supabase, "id, project_id, end_kind, missed", { ...filter, status: null }).range(a, b)),
-    // nokta durumu: seçili projede turlara bağlı okutmaların (tur, nokta) çiftleri
-    hasProject
-      ? fetchAll<Pick<TourScanRaw, "tour_id" | "point_id">>((a, b) =>
-          supabase.from("patrol_scans").select("tour_id, point_id").eq("project_id", projectId).not("tour_id", "is", null)
-            .gte("scanned_at", range.from).lt("scanned_at", scanTo).order("id").range(a, b))
-      : Promise.resolve([]),
-    legacyQ.order("scanned_at", { ascending: false }).limit(LEGACY_LIMIT),
-  ]);
-  if (list.error) throw list.error;
-
-  const total = list.count ?? 0;
-  const pageTours = asTours(list.data);
-  if (paging.page > 1 && pageTours.length === 0) redirect(pageHref(PATH, sp, total ? pageCount(total, PAGE) : 1));
-  const tourScans = await scansOfTours(supabase, pageTours.map((t) => t.id));
-  const byTour = new Map<string, TourScanRaw[]>();
-  for (const s of tourScans) byTour.set(s.tour_id, [...(byTour.get(s.tour_id) ?? []), s]);
-  const tours = pageTours.map((t) => assembleTour(t, byTour.get(t.id) ?? [], activeByProject.get(t.project_id) ?? [], tourPointIds));
-
-  /* ---------- aralık özeti ---------- */
-  const summary = summaryRows.map((r) => {
-    const missed = Array.isArray(r.missed) ? (r.missed as string[]) : [];
-    return { id: r.id, project_id: r.project_id, missed, status: tourStatus({ end_kind: r.end_kind, missed }) };
-  });
-  const tally = (rows: typeof summary) => {
-    const n = (s: TourStatus) => rows.filter((r) => r.status === s).length;
-    return {
-      tours: rows.length, done: n("tamam"), partial: n("eksik"), late: n("zaman_asimi"), open: n("devam"),
-      missed: rows.reduce((a, r) => a + (r.status === "devam" ? 0 : r.missed.length), 0),
-    };
-  };
-  const all = tally(summary);
-
-  // nokta durumu: her aktif nokta kaç turda okutuldu / atlandı (en çok atlanan üstte)
-  const scannedBy = new Map<string, Set<string>>();
-  const inSummary = new Set(summary.map((t) => t.id));
-  for (const p of pairs) if (inSummary.has(p.tour_id)) scannedBy.set(p.tour_id, (scannedBy.get(p.tour_id) ?? new Set()).add(p.point_id));
-  const pointStats = hasProject
-    ? checkpointStats(activeByProject.get(projectId) ?? [], summary.map((t) => ({ closed: t.status !== "devam", missed: t.missed, scanned: scannedBy.get(t.id) ?? new Set<string>() })))
-        .map((p, i) => ({ ...p, i }))
-        .sort((a, b) => b.missed - a.missed || a.i - b.i)
-    : [];
-  const skippedPoints = pointStats.filter((p) => p.missed > 0).length;
-  const closedTours = summary.filter((t) => t.status !== "devam").length;
-
-  /* ---------- eski sistem okutmaları ---------- */
-  const legacy = (legacyRes.data ?? []) as Scan[];
-  const legacyTotal = legacyRes.count ?? legacy.length;
-  const nameOf = legacy.length ? await scannerNames(legacy) : () => "—";
-
-  /* ---------- bağlantılar ve filtreler ---------- */
-  const pdfHref = (pid: string, inline = false) =>
-    `/api/patrol/report?${new URLSearchParams({
-      proje: pid,
-      ...(oneDay ? { tarih: start } : { bas: start, bit: end }),
-      ...(status ? { durum: status } : {}),
-      ...(person ? { personel: person } : {}),
-      ...(inline ? { goster: "1" } : {}),
-    }).toString()}`;
-
-  const fields: FilterField[] = [
-    ...(single ? [] : [{ name: "proje", label: "Proje", value: projectId, all: "Tüm projeler", options: patrolProjects.map((p) => ({ value: p.id, label: p.name })) }]),
-    { name: "bas", nameTo: "bit", label: "Tarih aralığı", kind: "daterange", value: start, valueTo: end, min: oldest, max: today },
-    { name: "durum", label: "Durum", value: status ?? "", all: "Tümü", options: STATUS_ORDER.map((s) => ({ value: s, label: TOUR_STATUS[s].label })) },
-    { name: "personel", label: "Personel", kind: "text", value: person ?? "", placeholder: "Ad ile ara" },
-  ];
-
-  const rangeLabel = oneDay ? (start === today ? `Bugün · ${fmtDayLong(start)}` : fmtDayLong(start)) : `${fmtDay(start)} – ${fmtDay(end)}`;
+  const {
+    fields, oneDay, status, person, hasProject, projectId: selected, shownProjects, projectName: projectNames, pointName: pointNames, tours, total,
+    pageSize: PAGE, keepDays: PATROL_KEEP_DAYS, all, byProject, pointStats, skippedPoints, closedTours, legacy, legacyTotal, legacyNames, pdfHrefs, rangeLabel,
+  } = await loadDevriyeRapor({ params: [], searchParams: toSearchParams(sp) });
+  const projectId = selected ?? "";
+  const projectName = new Map(Object.entries(projectNames));
+  const pointName = new Map(Object.entries(pointNames));
+  const nameOf = (s: Scan) => legacyNames[s.id] ?? "—";
+  const pdfHref = (pid: string, inline = false) => (inline ? `${pdfHrefs[pid]}&goster=1` : pdfHrefs[pid]);
   const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
 
   if (shownProjects.length === 0) {
@@ -348,7 +218,7 @@ export default async function PatrolRecordsPage({ searchParams }: PageProps<"/de
           <CardHeader title="Proje bazında" description="Seçili aralıkta her projenin turları; PDF raporu projeye göre alınır." />
           <Table numeric={[1, 2, 3, 4, 5]} head={["Proje", "Tur", "Tamamlanan", "Eksik", "Zaman aşımı", "Atlanan nokta", ""]}>
             {shownProjects.map((p) => {
-              const r = tally(summary.filter((t) => t.project_id === p.id));
+              const r = byProject[p.id];
               return (
                 <tr key={p.id}>
                   <td className={cn(td, "font-medium")}>

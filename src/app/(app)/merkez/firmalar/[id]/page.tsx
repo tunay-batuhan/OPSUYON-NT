@@ -1,21 +1,12 @@
-import { notFound } from "next/navigation";
 import { Card, CardHeader } from "@/components/ui";
 import { OrganizationEditForm } from "@/components/forms/admin-forms";
-import { hasPermission, requireStaff } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
 import { setOrganizationStatus } from "@/app/actions/projects";
-import type { Organization } from "@/lib/types";
+import { loadFirma } from "@/lib/loaders/merkez";
 
 /** Firma detayı › Firma bilgileri sekmesi (başlık ve sekmeler layout.tsx'te). */
 export default async function OrganizationInfoPage({ params }: PageProps<"/merkez/firmalar/[id]">) {
   const { id } = await params;
-  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const user = await requireStaff("organizations.read");
-  const manage = hasPermission(user, "organizations.manage");
-  const supabase = await createClient();
-  const { data: org } = await supabase.from("organizations").select("*").eq("id", id).maybeSingle();
-  if (!org) notFound();
-  const o = org as Organization;
+  const { org: o, manage } = await loadFirma({ params: [id], searchParams: new URLSearchParams() });
 
   if (!manage) {
     return (

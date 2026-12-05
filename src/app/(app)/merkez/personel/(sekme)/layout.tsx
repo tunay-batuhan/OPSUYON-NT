@@ -1,14 +1,10 @@
 import type { ReactNode } from "react";
 import { SectionHeader } from "@/components/section-header";
-import type { TabItem } from "@/components/tabs";
-import { hasPermission, requireStaff } from "@/lib/auth";
+import { loadPersonelSekme } from "@/lib/loaders/merkez";
 
 /** Merkez › Personel: sabit başlık + sekmeler (Personel listesi · Personel ekle · Evrak ekle). Kişi detayı bu grubun dışında. */
 export default async function MerkezPersonnelLayout({ children }: { children: ReactNode }) {
-  const user = await requireStaff("personnel.read");
-  const tabs: TabItem[] = [{ href: "/merkez/personel", label: "Personel listesi", exact: true }];
-  if (hasPermission(user, "personnel.manage")) tabs.push({ href: "/merkez/personel/ekle", label: "Personel ekle" });
-  if (hasPermission(user, "documents.manage")) tabs.push({ href: "/merkez/personel/evrak-ekle", label: "Evrak ekle" });
+  const { tabs } = await loadPersonelSekme();
   return (
     <>
       <SectionHeader

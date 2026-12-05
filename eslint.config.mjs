@@ -9,9 +9,14 @@ const eslintConfig = defineConfig([
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
+    ".next-e2e/**",
+    ".next-dev-yerel/**",
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Ayrı paketler: eşdeğerlik testleri ve Expo uygulaması kendi ayarlarını kullanır.
+    "tests-e2e/**",
+    "uygulama/**",
   ]),
 ]);
 

@@ -145,9 +145,9 @@ export async function tourEnd(rawCode: string, tourId: string, loc: ScanLocation
   if (error) return { ok: false, error: CONNECTION };
   const res = shape(data);
   if (res.ok) {
-    const jar = await cookies();
-    jar.delete({ name: COOKIE, path: "/" });
-    jar.delete({ name: COOKIE, path: "/d" }); // eski sürümün çerezi
+    // Yalnız "/" yolu: yanıt çerezleri ada göre tutulur, aynı adla ikinci bir silme ilkinin yerine geçer ve asıl çerez
+    // kalırdı. Eski sürümün "/d" çerezi 12 saatlik ömrüyle (11.11.2026'dan beri yazılmıyor) çoktan silindi.
+    (await cookies()).delete({ name: COOKIE, path: "/" });
   }
   return res;
 }

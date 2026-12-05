@@ -1,17 +1,13 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { CheckCircle2, FileDown, FileText, Plus, TrendingUp, Wallet } from "lucide-react";
 import { Badge, Card, CardHeader, EmptyState, Stat, Table, btn, cn, td, tdNum } from "@/components/ui";
 import { FilterBar } from "@/components/filter-bar";
 import { Pagination } from "@/components/pagination";
-import { hasPermission, requireStaff } from "@/lib/auth";
-import { pagingFrom } from "@/lib/paging";
 import { formatDate, formatMoney, formatNumber } from "@/lib/format";
 import { OFFER_STATUS } from "@/lib/offer-calc";
-import {
-  hasFilters, loadCreatorNames, loadCreatorOptions, loadOfferSummary, loadOffers, offerFilterQuery, offerFiltersFrom,
-} from "./data";
+import { loadTeklifler } from "@/lib/loaders/finans";
+import { toSearchParams } from "@/lib/loaders/types";
 
 export const metadata: Metadata = { title: "Teklifler" };
 
@@ -20,17 +16,8 @@ export const metadata: Metadata = { title: "Teklifler" };
  * altta sayfalı liste. "Rapor PDF" aynı süzgeçlerle tüm listeyi indirir.
  */
 export default async function OffersPage({ searchParams }: PageProps<"/teklifler">) {
-  const user = await requireStaff();
-  const manage = hasPermission(user, "offers.manage");
-  if (!manage && !hasPermission(user, "offers.read")) redirect("/merkez?yetki=yok");
   const sp = await searchParams;
-  const f = offerFiltersFrom(sp);
-  const { from, to } = pagingFrom(sp);
-
-  const [{ rows, total }, summary, creators] = await Promise.all([loadOffers(f, { from, to }), loadOfferSummary(f), loadCreatorOptions()]);
-  const names = await loadCreatorNames(rows.map((r) => r.created_by));
-  const query = offerFilterQuery(f);
-  const filtered = hasFilters(f);
+  const { manage, filters: f, rows, total, summary, creators, creatorNames: names, query, filtered } = await loadTeklifler({ params: [], searchParams: toSearchParams(sp) });
 
   return (
     <>
@@ -105,7 +92,7 @@ export default async function OffersPage({ searchParams }: PageProps<"/teklifler
                     <td className={cn(tdNum, "whitespace-nowrap font-semibold", r.yearly_profit < 0 ? "text-danger" : "text-[#b45309]")}>{r.with_comparison ? formatMoney(r.yearly_profit) : <span className="font-normal text-muted">—</span>}</td>
                     <td className={td}><Badge tone={s.tone}>{s.label}</Badge></td>
                     <td className={cn(td, "whitespace-nowrap")}>{formatDate(r.created_at)}</td>
-                    <td className={cn(td, "text-muted")}>{(r.created_by && names.get(r.created_by)) || "—"}</td>
+                    <td className={cn(td, "text-muted")}>{(r.created_by && names[r.created_by]) || "—"}</td>
                   </tr>
                 );
               })}

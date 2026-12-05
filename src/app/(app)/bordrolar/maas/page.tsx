@@ -1,16 +1,13 @@
 import type { Metadata } from "next";
 import { CalendarCheck2, Hourglass, Lock } from "lucide-react";
 import { Card, CardHeader, EmptyState, Notice } from "@/components/ui";
-import { FilterBar, yearOptions } from "@/components/filter-bar";
+import { FilterBar } from "@/components/filter-bar";
 import { PayrollTable } from "@/components/payroll/payroll-table";
 import { RunToolbar, StartRunButton } from "@/components/payroll/run-actions";
-import { hasPermission } from "@/lib/auth";
-import { getAccessibleProjects, isUuid, str1 } from "@/lib/lookups";
-import { currentPeriod, loadPayrollRun, requirePayrollAccess } from "@/lib/payroll";
-import { netColumn } from "@/lib/payroll-engine";
-import { periodLabel, tl } from "@/lib/payroll-shared";
-import { createClient } from "@/lib/supabase/server";
+import { tl } from "@/lib/payroll-shared";
 import { MONTHS, formatDateTime } from "@/lib/format";
+import { loadMaasBordrosu } from "@/lib/loaders/finans";
+import { toSearchParams } from "@/lib/loaders/types";
 
 export const metadata: Metadata = { title: "Maaş bordrosu" };
 
@@ -19,29 +16,20 @@ export const metadata: Metadata = { title: "Maaş bordrosu" };
  * doldurur ve onaylayıp kilitler. Site yönetimi (müşteri) bordroyu ancak ONAYLANDIKTAN sonra, salt okunur görür.
  */
 export default async function PayrollCalcPage({ searchParams }: PageProps<"/bordrolar/maas">) {
-  const user = await requirePayrollAccess(["payroll.run", "payroll.read"]);
-  const sp = await searchParams;
-  const projects = await getAccessibleProjects();
-  const now = currentPeriod();
-  const y = Number(str1(sp.yil));
-  const m = Number(str1(sp.ay));
-  const year = Number.isInteger(y) && y >= 2020 && y <= 2100 ? y : now.year;
-  const month = Number.isInteger(m) && m >= 1 && m <= 12 ? m : now.month;
-  const asked = str1(sp.proje);
-  const projectId = isUuid(asked) && projects.some((p) => p.id === asked) ? asked : projects[0]?.id;
-  const staff = user.kind === "staff";
+  const data = await loadMaasBordrosu({ params: [], searchParams: toSearchParams(await searchParams) });
+  const { staff, projectId, year, month, projects, years, period } = data;
 
   const filter = (
     <FilterBar
       action="/bordrolar/maas"
       fields={[
-        { name: "proje", label: "Proje", value: projectId, options: projects.map((p) => ({ value: p.id, label: staff && p.organizations ? `${p.name} · ${p.organizations.name}` : p.name })), searchable: projects.length > 8 },
+        { name: "proje", label: "Proje", value: projectId, options: projects, searchable: projects.length > 8 },
         { name: "ay", label: "Ay", value: String(month), options: MONTHS.map((name, i) => ({ value: String(i + 1), label: name })) },
-        { name: "yil", label: "Yıl", value: String(year), options: yearOptions() },
+        { name: "yil", label: "Yıl", value: String(year), options: years },
       ]}
     />
   );
-  if (!projectId) {
+  if (data.state === "proje-yok") {
     return (
       <>
         {filter}
@@ -50,15 +38,10 @@ export default async function PayrollCalcPage({ searchParams }: PageProps<"/bord
     );
   }
 
-  const db = await createClient();
-  const { data: runRow } = await db.from("payroll_runs").select("id, status").eq("project_id", projectId).eq("period_year", year).eq("period_month", month).maybeSingle();
-  const canRun = staff && hasPermission(user, "payroll.run");
-  const canManage = staff && hasPermission(user, "payroll.manage");
-  const project = projects.find((p) => p.id === projectId)!;
-  const title = `${project.name} · ${periodLabel(year, month)}`;
+  const { title, canRun, canManage } = data;
 
   // site yönetimi: yalnızca onaylanmış (kilitli) bordro
-  if (!staff && (!runRow || runRow.status !== "approved")) {
+  if (data.state === "onay-bekliyor") {
     return (
       <>
         {filter}
@@ -73,7 +56,7 @@ export default async function PayrollCalcPage({ searchParams }: PageProps<"/bord
     );
   }
 
-  if (!runRow) {
+  if (data.state === "baslatilmadi") {
     return (
       <>
         {filter}
@@ -86,7 +69,7 @@ export default async function PayrollCalcPage({ searchParams }: PageProps<"/bord
                   Başlatınca o ay projede görevli tüm personel listelenir. Sütunlar ve formüller projenin bordro şablonundan,
                   ilk değerler ücret tanımlarından, avanslar da avans kayıtlarından gelir; her hücreyi sonradan elle değiştirebilirsiniz.
                 </p>
-                <StartRunButton projectId={projectId} year={year} month={month} label={`${periodLabel(year, month)} bordrosunu başlat`} />
+                <StartRunButton projectId={data.projectId} year={year} month={month} label={`${period} bordrosunu başlat`} />
               </>
             ) : (
               <p className="text-sm text-muted">Bu dönemin bordrosu hazırlandığında burada görünür.</p>
@@ -97,13 +80,8 @@ export default async function PayrollCalcPage({ searchParams }: PageProps<"/bord
     );
   }
 
-  const run = await loadPayrollRun(db, runRow.id);
-  if (!run) return filter;
-  const locked = run.status === "approved";
-  const net = netColumn(run.columns);
-  const missingRates = run.lines.filter((l) => !l.has_rates).length;
-  const negative = net ? run.lines.filter((l) => (l.values[net.code] ?? 0) < 0).length : 0;
-  const overridden = run.lines.filter((l) => l.overridden.length > 0).length;
+  if (data.state === "yok") return filter;
+  const { run, locked, net, missingRates, negative, overridden } = data;
 
   return (
     <>
@@ -138,7 +116,7 @@ export default async function PayrollCalcPage({ searchParams }: PageProps<"/bord
           <CardHeader
             title={title}
             description={`${run.lines.length} personel${net ? ` · ${net.label} toplam ${tl(run.totals[net.code])} ₺` : ""}`}
-            action={<RunToolbar runId={run.id} locked={locked} canRun={canRun} canUnlock={canManage} title={`${periodLabel(year, month)} bordrosu`} count={run.lines.length} />}
+            action={<RunToolbar runId={run.id} locked={locked} canRun={canRun} canUnlock={canManage} title={`${period} bordrosu`} count={run.lines.length} />}
           />
           {run.lines.length === 0 ? (
             <EmptyState title="Bu dönemde personel yok" description="O ay projede görevli personel bulunamadı. Personel atandıysa “Eksik personeli ekle”ye basın." />

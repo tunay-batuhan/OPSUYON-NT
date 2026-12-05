@@ -1,19 +1,11 @@
 import { Card, CardHeader, EmptyState } from "@/components/ui";
-import { requireStaff } from "@/lib/auth";
-import { istanbulNow } from "@/lib/format";
-import { createClient } from "@/lib/supabase/server";
 import type { LedgerKind } from "@/lib/schemas-ledger";
+import { loadCariGiris } from "@/lib/loaders/finans";
 import { LedgerEntryForm } from "./entry-form";
 
 /** Fatura girişi ve Tahsilat girişi sekmelerinin ortak gövdesi (yalnızca merkez, finance.manage). */
 export async function LedgerEntryPage({ kind }: { kind: LedgerKind }) {
-  await requireStaff("finance.manage");
-  const supabase = await createClient();
-  const { data } = await supabase.from("organizations").select("id, name").eq("status", "active").order("name").limit(2000);
-  const firms = ((data ?? []) as { id: string; name: string }[])
-    .map((o) => ({ value: o.id, label: o.name }))
-    .sort((a, b) => a.label.localeCompare(b.label, "tr"));
-  const { date, time } = istanbulNow();
+  const { firms, today, now } = await loadCariGiris();
   const fatura = kind === "fatura";
 
   return (
@@ -29,7 +21,7 @@ export async function LedgerEntryPage({ kind }: { kind: LedgerKind }) {
       {firms.length === 0 ? (
         <EmptyState title="Aktif firma yok" description="Önce Firmalar ekranından bir firma ekleyin." />
       ) : (
-        <LedgerEntryForm kind={kind} firms={firms} today={date} now={time} />
+        <LedgerEntryForm kind={kind} firms={firms} today={today} now={now} />
       )}
     </Card>
   );

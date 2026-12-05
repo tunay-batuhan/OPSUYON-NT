@@ -1,17 +1,13 @@
 import type { Metadata } from "next";
 import { Card, CardHeader } from "@/components/ui";
-import { yearOptions } from "@/components/filter-bar";
 import { PayrollUploadForm } from "@/components/forms/ops-upload-forms";
-import { requireStaff } from "@/lib/auth";
-import { getAccessibleProjects } from "@/lib/lookups";
+import { loadBordroEkle } from "@/lib/loaders/finans";
 
 export const metadata: Metadata = { title: "Bordro ekle" };
 
 /** Proje + dönem seçilip bordro dosyası yüklenir; başlık otomatik "Bordro AA/YYYY – Proje adı". */
 export default async function PayrollAddPage() {
-  await requireStaff("documents.manage");
-  const projects = await getAccessibleProjects();
-  const now = new Date();
+  const { projects, years, month, year } = await loadBordroEkle();
 
   return (
     <Card>
@@ -20,10 +16,10 @@ export default async function PayrollAddPage() {
         description="Projeyi ve dönemi seçin, bordro dosyasını yükleyin. Başlık otomatik oluşur; müşteri, işaretliyse Bordrolar ekranında görür."
       />
       <PayrollUploadForm
-        projects={projects.map((p) => ({ value: p.id, label: p.name }))}
-        years={yearOptions()}
-        month={now.getMonth() + 1}
-        year={now.getFullYear()}
+        projects={projects}
+        years={years}
+        month={month}
+        year={year}
       />
     </Card>
   );

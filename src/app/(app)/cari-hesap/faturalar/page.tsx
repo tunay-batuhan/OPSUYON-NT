@@ -1,6 +1,6 @@
-import { redirect } from "next/navigation";
+import { loadCariFaturalar } from "@/lib/loaders/finans";
 
 /** Faturalar sekmesi kaldırıldı (18 Kasım): fatura ve dosyası Cari Hesap hareketlerinde görülür. */
-export default function InvoiceDocsPage() {
-  redirect("/cari-hesap");
+export default async function InvoiceDocsPage() {
+  return loadCariFaturalar();
 }

@@ -1,22 +1,15 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { Badge, Card, CardHeader, EmptyState, Table, td } from "@/components/ui";
-import { requireStaff } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/lib/format";
-import type { Profile } from "@/lib/types";
+import { loadFirmaHesaplar } from "@/lib/loaders/merkez";
 
 export const metadata: Metadata = { title: "Firma hesapları" };
 
 /** Firma detayı › Hesaplar sekmesi. */
 export default async function OrganizationUsersPage({ params }: PageProps<"/merkez/firmalar/[id]/hesaplar">) {
   const { id } = await params;
-  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  await requireStaff("organizations.read");
-  const supabase = await createClient();
-  const { data } = await supabase.from("profiles").select("id, username, full_name, is_active, last_login_at").eq("organization_id", id).order("full_name");
-  const usr = (data ?? []) as Pick<Profile, "id" | "username" | "full_name" | "is_active" | "last_login_at">[];
+  const { users: usr } = await loadFirmaHesaplar({ params: [id], searchParams: new URLSearchParams() });
 
   return (
     <Card>

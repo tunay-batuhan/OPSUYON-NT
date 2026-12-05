@@ -1,16 +1,14 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { notFound, redirect } from "next/navigation";
 import { ChevronLeft, Eye, FileDown, Pencil, Trash2 } from "lucide-react";
 import { Badge, Card, CardHeader, btn, cn } from "@/components/ui";
 import { ConfirmSubmit } from "@/components/confirm-dialog";
 import { CostTable, OfferResult } from "@/components/offers/offer-result";
 import { deleteOffer, setOfferStatus } from "@/app/actions/offers";
-import { hasPermission, requireStaff } from "@/lib/auth";
 import { formatDate, formatDateTime, formatMoney } from "@/lib/format";
-import { OFFER_STATUS, calcOffer, costTerms, type OfferStatus } from "@/lib/offer-calc";
-import { loadOffer } from "../data";
+import { OFFER_STATUS, type OfferStatus } from "@/lib/offer-calc";
+import { loadTeklif } from "@/lib/loaders/finans";
 
 export const metadata: Metadata = { title: "Teklif" };
 
@@ -28,16 +26,8 @@ const STATUS_ACTIONS: { status: OfferStatus; label: string; cls: string }[] = [
  */
 export default async function OfferPage({ params }: PageProps<"/teklifler/[id]">) {
   const { id } = await params;
-  const user = await requireStaff();
-  const manage = hasPermission(user, "offers.manage");
-  if (!manage && !hasPermission(user, "offers.read")) redirect("/merkez?yetki=yok");
-  const data = await loadOffer(id);
-  if (!data) notFound();
-  const { offer: o, lines, creator } = data;
-  // tablo, kayıtlı satırlarla yeniden çizilir (tutarlar kayıtla aynı fonksiyondan)
-  const calc = calcOffer(lines, o.vat_rate, o.fee_per_person, o.profit_pct, o.cost_params);
+  const { manage, offer: o, creator, calc, costLines, terms } = await loadTeklif({ params: [id], searchParams: new URLSearchParams() });
   const cmp = o.with_comparison;
-  const costLines = cmp ? calc.lines.filter((l) => l.cost) : [];
   const s = OFFER_STATUS[o.status];
 
   const info: [string, ReactNode][] = [
@@ -137,7 +127,7 @@ export default async function OfferPage({ params }: PageProps<"/teklifler/[id]">
             <div className="rounded-xl border border-border bg-surface p-3 text-xs text-muted">
               <p className="mb-1 font-semibold text-fg">Şartlar ve koşullar</p>
               <ul className="list-disc space-y-0.5 pl-4">
-                {costTerms(o.cost_params).map((t) => <li key={t}>{t}</li>)}
+                {terms.map((t) => <li key={t}>{t}</li>)}
               </ul>
             </div>
           )}

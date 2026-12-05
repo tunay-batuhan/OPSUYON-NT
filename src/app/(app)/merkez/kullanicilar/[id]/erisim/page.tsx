@@ -1,17 +1,15 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { Card, CardHeader, EmptyState, cn, inputCls } from "@/components/ui";
 import { changeMembershipRole, removeMembership, setOverride } from "@/app/actions/users";
-import { loadUserDetail } from "../data";
+import { loadKullaniciErisim } from "@/lib/loaders/merkez";
 
 export const metadata: Metadata = { title: "Proje erişimleri" };
 
 /** Kullanıcı detayı › Proje erişimleri (müşteri): proje rolü, erişimi kaldır, izin istisnaları. */
 export default async function UserAccessPage({ params }: PageProps<"/merkez/kullanicilar/[id]/erisim">) {
   const { id } = await params;
-  const { u, manage, members, roleGrants, overrides, permissions, customerRoles } = await loadUserDetail(id);
-  if (u.kind !== "customer") notFound();
+  const { userId, manage, members, roleGrants, overrides, permissions, customerRoles } = await loadKullaniciErisim({ params: [id], searchParams: new URLSearchParams() });
   return (
     <Card>
       <CardHeader title="Proje erişimleri" description="Kullanıcı yalnızca burada tanımlı projelere ve verilen izinlere ulaşır." />
@@ -20,8 +18,8 @@ export default async function UserAccessPage({ params }: PageProps<"/merkez/kull
       ) : (
         <ul className="divide-y divide-border">
           {members.map((m) => {
-            const base = roleGrants.get(m.role_id) ?? new Set<string>();
-            const ov = overrides.get(m.id) ?? new Map<string, boolean>();
+            const base = new Set(roleGrants[m.role_id] ?? []);
+            const ov = new Map(Object.entries(overrides[m.id] ?? {}));
             return (
               <li key={m.id} className="p-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -30,7 +28,7 @@ export default async function UserAccessPage({ params }: PageProps<"/merkez/kull
                     <div className="flex flex-wrap items-center gap-2">
                       <form action={changeMembershipRole} className="flex items-center gap-2">
                         <input type="hidden" name="id" value={m.id} />
-                        <input type="hidden" name="user_id" value={u.id} />
+                        <input type="hidden" name="user_id" value={userId} />
                         <select name="role_id" defaultValue={m.role_id} className={inputCls + " h-9 w-auto"} aria-label="Rol">
                           {customerRoles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
                         </select>
@@ -38,7 +36,7 @@ export default async function UserAccessPage({ params }: PageProps<"/merkez/kull
                       </form>
                       <form action={removeMembership}>
                         <input type="hidden" name="id" value={m.id} />
-                        <input type="hidden" name="user_id" value={u.id} />
+                        <input type="hidden" name="user_id" value={userId} />
                         <button className="h-9 rounded-lg px-3 text-sm text-danger hover:bg-danger-soft">Erişimi kaldır</button>
                       </form>
                     </div>
@@ -64,7 +62,7 @@ export default async function UserAccessPage({ params }: PageProps<"/merkez/kull
                           {manage && (
                             <form action={setOverride} className="inline-flex overflow-hidden rounded-lg border border-border text-xs">
                               <input type="hidden" name="member_id" value={m.id} />
-                              <input type="hidden" name="user_id" value={u.id} />
+                              <input type="hidden" name="user_id" value={userId} />
                               <input type="hidden" name="permission_code" value={p.code} />
                               {([["default", `Rol (${base.has(p.code) ? "var" : "yok"})`], ["allow", "İzin ver"], ["deny", "Engelle"]] as const).map(([mode, text]) => (
                                 <button

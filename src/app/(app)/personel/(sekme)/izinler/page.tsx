@@ -1,24 +1,22 @@
 import type { Metadata } from "next";
-import { PersonnelDocs } from "@/components/personnel-docs";
-import { getLineNames } from "@/lib/lines";
-import { requireAccess } from "@/lib/modules";
+import { loadAnnualLeave } from "@/lib/loaders/personel";
+import { toSearchParams } from "@/lib/loaders/types";
+import { PersonnelDocsView } from "../../_gorunum/belgeler";
 
 export const metadata: Metadata = { title: "Yıllık İzinler" };
 
 export default async function AnnualLeavePage({ searchParams }: PageProps<"/personel/izinler">) {
-  await requireAccess("personel_izin", "leaves.read");
+  const sp = await searchParams;
+  const data = await loadAnnualLeave({ params: [], searchParams: toSearchParams(sp) });
   return (
-    <PersonnelDocs
-      categories={["yillik_izin"]}
+    <PersonnelDocsView
+      data={data}
       title="Yıllık İzinler"
       description="İşe giriş, hak edilen, kullanılan ve kalan izin. Personel adına tıklayınca izin formları açılır."
       path="/personel/izinler"
       mode="expand"
-      leave
-      nameFilter
       headless
-      lineNames={await getLineNames()}
-      searchParams={await searchParams}
+      searchParams={sp}
     />
   );
 }

@@ -2,12 +2,8 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { Check, Minus } from "lucide-react";
 import { Card, CardHeader, cn } from "@/components/ui";
-import type { CurrentUser } from "@/lib/auth";
-import { menuFor } from "@/lib/menu";
-import { getEnabledModules } from "@/lib/modules";
 import type { RoleScope } from "@/lib/permissions";
-import { createClient } from "@/lib/supabase/server";
-import { requireRolesAccess } from "./role-pages";
+import { loadYetkilerGenel } from "@/lib/loaders/merkez";
 
 export const metadata: Metadata = { title: "Roller ve yetkiler" };
 
@@ -32,7 +28,7 @@ const STEPS = [
 ];
 
 /** Bir kapsamın rollerinin menüde gördüğü ekranlar (satır: ekran, sütun: rol). */
-function Matrix({ roles, screens, seen }: { roles: RoleRow[]; screens: string[]; seen: Map<string, Set<string>> }) {
+function Matrix({ roles, screens, seen }: { roles: RoleRow[]; screens: string[]; seen: Record<string, string[]> }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
@@ -49,7 +45,7 @@ function Matrix({ roles, screens, seen }: { roles: RoleRow[]; screens: string[];
             <tr key={s}>
               <th scope="row" className="whitespace-nowrap px-5 py-2 text-left font-medium">{s}</th>
               {roles.map((r) => {
-                const yes = seen.get(r.id)?.has(s) ?? false;
+                const yes = seen[r.id]?.includes(s) ?? false;
                 return (
                   <td key={r.id} className="px-3 py-2 text-center">
                     <span className={cn("inline-grid size-5 place-items-center rounded-full", yes ? "bg-success-soft text-success" : "text-border")}>
@@ -69,32 +65,7 @@ function Matrix({ roles, screens, seen }: { roles: RoleRow[]; screens: string[];
 
 /** Genel bakış: yetkinin nasıl belirlendiği + her rolün gördüğü ekranlar (kayıtlı yetkilerden hesaplanır). */
 export default async function AccessOverviewPage() {
-  await requireRolesAccess();
-  const supabase = await createClient();
-  const [{ data: roleRows }, { data: rp }, on] = await Promise.all([
-    supabase.from("roles").select("id, code, name, scope").order("is_system", { ascending: false }).order("name"),
-    supabase.from("role_permissions").select("role_id, permission_code"),
-    getEnabledModules(),
-  ]);
-  const roles = ((roleRows ?? []) as RoleRow[]).filter((r) => !/kullanılmıyor/i.test(r.name));
-  const perms = new Map<string, string[]>();
-  (rp ?? []).forEach((r) => perms.set(r.role_id as string, [...(perms.get(r.role_id as string) ?? []), r.permission_code as string]));
-
-  const build = (scope: RoleScope) => {
-    const list = roles.filter((r) => r.scope === scope);
-    const seen = new Map<string, Set<string>>();
-    const order: string[] = [];
-    for (const r of list) {
-      const own = perms.get(r.id) ?? [];
-      const fake = { kind: scope, roleCode: r.code, permissions: scope === "staff" ? own : [], allPermissions: own } as unknown as CurrentUser;
-      const labels = menuFor(fake, on).filter((m) => !["/merkez", "/panel"].includes(m.href)).map((m) => (m.group ? `${m.group} › ${m.label}` : m.label));
-      seen.set(r.id, new Set(labels));
-      labels.forEach((l) => !order.includes(l) && order.push(l));
-    }
-    return { list, seen, screens: order };
-  };
-  const cust = build("customer");
-  const staff = build("staff");
+  const { customer: cust, staff } = await loadYetkilerGenel();
 
   return (
     <div className="space-y-6">

@@ -1,6 +1,6 @@
-import { redirect } from "next/navigation";
+import { loadPayrollMoved } from "@/lib/loaders/personel";
 
 /** Bordrolar artık Personel altında değil, üst menüde ayrı sekme (Puantaj gibi). */
-export default function PayrollMovedPage() {
-  redirect("/bordrolar");
+export default async function PayrollMovedPage() {
+  return loadPayrollMoved();
 }

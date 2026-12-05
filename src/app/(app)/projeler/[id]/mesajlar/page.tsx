@@ -1,6 +1,6 @@
-import { redirect } from "next/navigation";
+import { loadProjectMessages } from "@/lib/loaders/projeler";
 
 export default async function ProjectMessages({ params }: PageProps<"/projeler/[id]/mesajlar">) {
   const { id } = await params;
-  redirect(`/mesajlar?proje=${id}`);
+  return loadProjectMessages({ params: [id], searchParams: new URLSearchParams() });
 }

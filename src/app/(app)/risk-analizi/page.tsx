@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import { ServiceDocuments } from "@/components/service-documents";
-import { requireAccess } from "@/lib/modules";
+import { loadRiskAnalizi } from "@/lib/loaders/operasyon-belgeler";
+import { toSearchParams } from "@/lib/loaders/types";
 
 export const metadata: Metadata = { title: "Risk Analizi" };
 
 /** Merkezin hazırlayıp yüklediği risk analizi raporları: satır satır liste, PDF indirme; merkez satırda silebilir. */
 export default async function RiskAnalysisPage({ searchParams }: PageProps<"/risk-analizi">) {
-  const user = await requireAccess("risk_analizi", "risk.read");
-  const staff = user.kind === "staff";
+  const sp = await searchParams;
+  // belgeleri ServiceDocuments kendisi çeker (loader yalnızca erişimi ve seçenekleri verir)
+  const { filters, deletable, emptyText } = await loadRiskAnalizi({ params: [], searchParams: toSearchParams(sp) }, { belgeler: false });
   return (
     <ServiceDocuments
       category="risk_analizi"
@@ -15,10 +17,10 @@ export default async function RiskAnalysisPage({ searchParams }: PageProps<"/ris
       description=""
       headless
       path="/risk-analizi"
-      searchParams={await searchParams}
-      filters={staff ? { hat: true, project: true, period: true } : { hat: true }}
-      deletable={staff}
-      emptyText={staff ? "Henüz risk analizi raporu yüklenmemiş. “Risk analizi ekle” sekmesinden ekleyebilirsiniz." : "Henüz risk analizi raporu yüklenmemiş."}
+      searchParams={sp}
+      filters={filters}
+      deletable={deletable}
+      emptyText={emptyText}
     />
   );
 }

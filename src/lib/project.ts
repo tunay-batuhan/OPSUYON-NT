@@ -1,5 +1,5 @@
 import "server-only";
-import { cache } from "react";
+import { cache } from "@/lib/request-cache";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { Project } from "@/lib/types";

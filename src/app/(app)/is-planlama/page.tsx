@@ -5,17 +5,13 @@ import { Badge, Card, EmptyState, Notice, PageHeader, Table, btn, cn, td } from 
 import { FilterBar } from "@/components/filter-bar";
 import { Pagination } from "@/components/pagination";
 import { NavyHeader, TaskForm } from "@/components/tasks/task-form";
-import { requireTaskAccess } from "@/lib/tasks";
-import { hasPermission } from "@/lib/auth";
-import { getAccessibleProjects, str1 } from "@/lib/lookups";
-import { pagingFrom } from "@/lib/paging";
+import { str1 } from "@/lib/lookups";
 import { formatDate } from "@/lib/format";
 import { stageInfo, taskStage } from "@/lib/task-status";
 import { isStaffTask, taskPersonName } from "@/lib/task-detail";
-import {
-  assignablePersonnel, assignableProjects, assignableStaff, filterQuery, loadTaskCounts, loadTasks, myPendingTaskCount, taskFiltersFrom, taskJobOptions,
-  TASK_SCOPE_LABELS, type TaskFilters, type TaskScope,
-} from "@/lib/task-data";
+import { filterQuery, TASK_SCOPE_LABELS, type TaskFilters } from "@/lib/task-data";
+import { loadIsPlanlama } from "@/lib/loaders/operasyon-is-planlama";
+import { toSearchParams } from "@/lib/loaders/types";
 
 export const metadata: Metadata = { title: "İş Planlama" };
 
@@ -37,29 +33,12 @@ const STAGE_OPTIONS = [
  * Bana atananlar (oturumdaki kullanıcıya). Müşteri yalnızca kendi projelerinin saha görevlerini görür.
  */
 export default async function TasksPage({ searchParams }: PageProps<"/is-planlama">) {
-  const user = await requireTaskAccess();
   const sp = await searchParams;
-  const f = taskFiltersFrom(sp, user);
-  const { from, to } = pagingFrom(sp);
-  const isStaff = user.kind === "staff";
-  const staffView = f.scope === "merkez" || f.scope === "bana";
-
-  const [projects, assignable, staffOptions, jobs, counts, { rows, total }, myPending] = await Promise.all([
-    getAccessibleProjects(),
-    assignableProjects(user),
-    assignableStaff(user),
-    taskJobOptions(),
-    loadTaskCounts(f),
-    loadTasks(f, { from, to }),
-    isStaff ? myPendingTaskCount(user.id) : Promise.resolve(0),
-  ]);
-  const people = await assignablePersonnel(assignable.map((p) => p.id));
-  const multiProject = projects.length > 1 && !staffView;
-  const filtered = Boolean(f.projectId || f.name || f.job || f.from || f.stage);
+  const {
+    userId, isStaff, f, from, staffView, projects, assignable, staffOptions, jobs, counts, rows, total, myPending, people, multiProject, filtered, who, scopes,
+  } = await loadIsPlanlama({ params: [], searchParams: toSearchParams(sp) });
+  const user = { id: userId };
   const withStage = (stage?: string): TaskFilters => ({ ...f, stage });
-  const who = staffView ? "Görevli" : "Personel";
-  // sekmeler: saha görevlerini göremeyen merkez kullanıcısında (tasks.read yok) yalnızca kendisine atananlar
-  const scopes: TaskScope[] = !isStaff ? [] : hasPermission(user, "tasks.read") ? ["saha", "merkez", "bana"] : ["bana"];
 
   const counters = [
     { stage: "bekleyen", n: counts.pending, label: "Onay Bekleyen", hint: f.scope === "bana" ? "Yanıtınız bekleniyor" : `${who} kabulü bekleniyor`, Icon: Hourglass, tone: "amber" },

@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Uçtan uca testler kendi derlemesini ayrı klasöre yapar (NEXT_DIST_DIR=.next-e2e); normalde .next.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   serverExternalPackages: ["exceljs"],
   poweredByHeader: false,
   // Güvenlik başlıkları (her sayfa ve API). Belge görüntüleyici aynı sitedeki /api/... adresini iframe'de açar:

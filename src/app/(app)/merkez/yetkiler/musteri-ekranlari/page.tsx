@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { Badge, Card, CardHeader, Notice, cn } from "@/components/ui";
-import { requireStaff } from "@/lib/auth";
-import { getModules } from "@/lib/modules";
 import { setModuleEnabled } from "@/app/actions/modules";
+import { loadMusteriEkranlari } from "@/lib/loaders/merkez";
 
 export const metadata: Metadata = { title: "Müşteri ekranları" };
 
@@ -11,14 +10,7 @@ export const metadata: Metadata = { title: "Müşteri ekranları" };
  * için tek açma/kapama. Kişinin o ekranı görüp görmeyeceğini ayrıca rolü belirler (Müşteri rolleri).
  */
 export default async function ModulesPage() {
-  await requireStaff("access.manage");
-  const modules = await getModules();
-  const groups = [
-    { title: "Müşterinin istediği ekranlar", hint: "Müşteri panelinde açık olanlar", list: modules.filter((m) => m.implemented && m.sort_order < 200) },
-    { title: "Kapalı ekranlar", hint: "Kod hazır, müşteri paneline kapalı. İstenirse açın.", list: modules.filter((m) => m.implemented && m.sort_order >= 200 && m.sort_order < 400) },
-    { title: "Test aşaması araçları", hint: "Müşterinin istemediği, yalnızca geliştirme sürecinde yardımcı olan özellikler. Canlıya çıkarken kapatın.", list: modules.filter((m) => m.implemented && m.sort_order >= 400) },
-    { title: "Planlandı", hint: "Henüz kodlanmadı (yol haritası Faz 3)", list: modules.filter((m) => !m.implemented) },
-  ];
+  const { groups } = await loadMusteriEkranlari();
 
   return (
     <>

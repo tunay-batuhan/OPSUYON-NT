@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { EGITIM_SCREEN, PersonnelFileList } from "@/components/personnel-file";
-import { getLineNames } from "@/lib/lines";
-import { requireAccess } from "@/lib/modules";
+import { loadEgitimler } from "@/lib/loaders/operasyon-personel-belgeler";
+import { toSearchParams } from "@/lib/loaders/types";
+import { PersonnelFileListView } from "../personel/_gorunum/dosya";
 import { AddTrainingButton } from "./add-training-button";
 
 export const metadata: Metadata = { title: "Eğitimler" };
@@ -11,13 +11,13 @@ export const metadata: Metadata = { title: "Eğitimler" };
  * Müşteride yalnızca görüntüleme; merkezde (evrak yükleme yetkisi varsa) sağ üstte "Eğitim ekle".
  */
 export default async function TrainingsPage({ searchParams }: PageProps<"/egitimler">) {
-  const user = await requireAccess("personel_egitim", "trainings.read");
+  const sp = await searchParams;
+  const data = await loadEgitimler({ params: [], searchParams: toSearchParams(sp) });
   return (
-    <PersonnelFileList
-      screen={EGITIM_SCREEN}
-      lineNames={await getLineNames()}
-      searchParams={await searchParams}
-      actions={<AddTrainingButton user={user} />}
+    <PersonnelFileListView
+      data={data}
+      searchParams={sp}
+      actions={<AddTrainingButton show={data.canAdd} />}
     />
   );
 }

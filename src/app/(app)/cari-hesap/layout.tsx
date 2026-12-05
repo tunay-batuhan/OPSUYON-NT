@@ -1,20 +1,18 @@
 import type { ReactNode } from "react";
 import { SectionHeader } from "@/components/section-header";
-import { getCurrentUser } from "@/lib/auth";
-import { getEnabledModules } from "@/lib/modules";
-import { sectionPages } from "@/lib/menu";
+import { loadCariHesapKabuk } from "@/lib/loaders/finans";
 
 /**
  * Cari Hesap: sabit başlık + sekmeler; sekme değişince yalnızca içerik yüklenir.
  * Merkez: Cari Hesap / Fatura girişi / Tahsilat girişi · Müşteri: Cari Hesap.
  */
 export default async function LedgerLayout({ children }: { children: ReactNode }) {
-  const [user, on] = await Promise.all([getCurrentUser(), getEnabledModules()]);
+  const { tabs } = await loadCariHesapKabuk();
   return (
     <>
       <SectionHeader
         title="Cari Hesap"
-        tabs={user ? sectionPages("cari", user, on) : []}
+        tabs={tabs}
         descriptions={{
           "/cari-hesap": "Firma bazında faturalar, tahsilatlar ve bakiye (tüm faturalar − tüm tahsilatlar). Ekli dosyaları görüntüleyin, Rapor al ile ekstre PDF alın.",
           "/cari-hesap/fatura-ekle": "Firmaya fatura girin: tarih, saat, açıklama, genel toplam ve isteğe bağlı fatura dosyası.",

@@ -7,124 +7,35 @@ import { FilterBar, yearOptions } from "@/components/filter-bar";
 import { Pagination } from "@/components/pagination";
 import { LeaveDocCell } from "@/components/forms/leave-forms";
 import { LeaveBalanceEdit, LeaveDaysEdit } from "@/components/leave-edit";
-import { redirect } from "next/navigation";
-import { hasPermission, requireUser } from "@/lib/auth";
-import { getEnabledModules } from "@/lib/modules";
-import { getAccessibleProjects, isUuid, str1 } from "@/lib/lookups";
-import { pageHref, pagingFrom } from "@/lib/paging";
-import { createClient } from "@/lib/supabase/server";
+import { isUuid } from "@/lib/lookups";
+import { pageHref } from "@/lib/paging";
 import { LEAVE_TYPE_LABELS, formatDate, formatNumber } from "@/lib/format";
 import { LEAVE_TYPE_INFO, leaveDeducts } from "@/lib/leave-law";
 import { deleteLeaveRecord } from "@/app/actions/leaves";
-import { syncLeaveBalances } from "@/lib/leave-balance";
+import { B_SIZE, loadIzinler } from "@/lib/loaders/operasyon-izinler";
+import { toSearchParams } from "@/lib/loaders/types";
 
 export const metadata: Metadata = { title: "İzin Yönetimi" };
 
-type RecordRow = {
-  id: string; personnel_id: string; project_id: string | null; leave_type: string; start_date: string; end_date: string;
-  return_date: string | null; days: number; note: string | null; document_id: string | null;
-  personnel: { full_name: string } | null; projects: { name: string } | null;
-};
-type BalanceRow = {
-  id: string; personnel_id: string; entitled_days: number; carried_days: number; used_days: number; remaining_days: number;
-  personnel: { id: string; full_name: string; personnel_assignments: { project_id: string; end_date: string | null; projects: { name: string } | null }[] } | null;
-};
-
-const DEDUCTING = LEAVE_TYPE_INFO.filter((t) => t.deducts).map((t) => t.code);
-/** Bakiye listesinde sayfa başına personel */
-const B_SIZE = 20;
-
 /** Kayıtlı izinler (tek satır, kalan süre, evrak) ve yıllık izin bakiyeleri. Yeni izin: "İzin evrakı ekle" sekmesi. */
 export default async function LeavesAllPage({ searchParams }: PageProps<"/izinler">) {
-  const user = await requireUser();
-  if (user.kind === "customer" && !(await getEnabledModules()).has("izin_yonetimi")) redirect("/personel/izinler");
-  // otomatik bakiyeler bugünkü kıdem / yaşa göre güncel olsun (yıldönümü, 50 yaş kuralı); elle düzeltilenlere dokunmaz
-  await syncLeaveBalances();
   const sp = await searchParams;
-  const year = Number(str1(sp.yil) ?? new Date().getFullYear());
-  const projectId = str1(sp.proje);
-  const name = str1(sp.ad)?.replace(/[%_*,()]/g, "").trim() || undefined;
-  const type = LEAVE_TYPE_INFO.some((t) => t.code === str1(sp.tur)) ? str1(sp.tur) : undefined;
-  const evrak = str1(sp.evrak);
-  const projects = await getAccessibleProjects();
-  const manage = user.kind === "staff" && hasPermission(user, "leaves.manage");
-  const { from, to } = pagingFrom(sp);
-  // Bakiye listesi (personel listesi): kendi araması ve sayfalaması; üstteki filtreler de uygulanır
-  const bSearch = str1(sp.bkisi)?.replace(/[%_*,()]/g, "").trim() || undefined;
-  const bPage = pagingFrom(sp, B_SIZE, "bsayfa");
-
-  const supabase = await createClient();
-  // Ad filtresi yalnızca personel adına göre süzer; !inner olmadan ilişki boş kalır ama satır gelirdi.
-  let rq = supabase
-    .from("leave_records")
-    .select(
-      `id, personnel_id, project_id, leave_type, start_date, end_date, return_date, days, note, document_id, ${name ? "personnel!inner(full_name)" : "personnel(full_name)"}, projects(name)`,
-      { count: "exact" },
-    )
-    .gte("start_date", `${year}-01-01`).lte("start_date", `${year}-12-31`)
-    .order("start_date", { ascending: false })
-    .order("created_at", { ascending: false })
-    .range(from, to);
-  if (isUuid(projectId)) rq = rq.eq("project_id", projectId);
-  if (name) rq = rq.ilike("personnel.full_name", `%${name}%`);
-  if (type) rq = rq.eq("leave_type", type);
-  if (evrak === "var") rq = rq.not("document_id", "is", null);
-  if (evrak === "yok") rq = rq.is("document_id", null);
-
-  // Bakiyeler: ad (üst filtre + liste araması) ve proje veritabanında süzülür, ada göre sıralı, sayfalı
-  let bq = supabase
-    .from("leave_balances")
-    .select(
-      `id, personnel_id, entitled_days, carried_days, used_days, remaining_days, personnel!inner(id, full_name, ${isUuid(projectId) ? "personnel_assignments!inner" : "personnel_assignments"}(project_id, end_date, projects(name)))`,
-      { count: "exact" },
-    )
-    .eq("year", year)
-    .order("personnel(full_name)", { ascending: true })
-    .range(bPage.from, bPage.to);
-  if (name) bq = bq.ilike("personnel.full_name", `%${name}%`);
-  if (bSearch) bq = bq.ilike("personnel.full_name", `%${bSearch}%`);
-  if (isUuid(projectId)) bq = bq.eq("personnel.personnel_assignments.project_id", projectId);
-
-  const [{ data: recs, count }, { data: bals, count: bCount }] = await Promise.all([rq, bq]);
-  const records = (recs ?? []) as unknown as RecordRow[];
-  const total = count ?? 0;
-  const balances = (bals ?? []) as unknown as BalanceRow[];
-  const bTotal = bCount ?? 0;
-
-  // Kalan izin, kişinin o yılki TÜM bakiyeden düşen izinleriyle hesaplanır (filtre ve sayfadan bağımsız);
-  // yalnızca ekrandaki kişiler (kayıt satırları + bakiye sayfası) için okunur
-  const ids = [...new Set([...records.map((r) => r.personnel_id), ...balances.map((b) => b.personnel_id)])];
-  const [{ data: used }, { data: recBals }] = ids.length
-    ? await Promise.all([
-        supabase
-          .from("leave_records")
-          .select("personnel_id, days")
-          .in("leave_type", DEDUCTING)
-          .in("personnel_id", ids)
-          .gte("start_date", `${year}-01-01`).lte("start_date", `${year}-12-31`)
-          .limit(5000),
-        supabase.from("leave_balances").select("personnel_id, remaining_days").eq("year", year).in("personnel_id", ids),
-      ])
-    : [{ data: [] }, { data: [] }];
-
-  // Kalan yıllık izin = bakiye (hak + devreden − önceden kullanılan) − bu yıl kaydedilmiş, bakiyeden düşen izin günleri
-  const usedByRecords = new Map<string, number>();
-  ((used ?? []) as { personnel_id: string; days: number }[]).forEach((r) => usedByRecords.set(r.personnel_id, (usedByRecords.get(r.personnel_id) ?? 0) + Number(r.days)));
-  const remainingOf = new Map(((recBals ?? []) as { personnel_id: string; remaining_days: number }[]).map((b) => [b.personnel_id, Number(b.remaining_days)]));
-  const remainingFor = (personnelId: string) => {
-    const r = remainingOf.get(personnelId);
-    return r === undefined ? null : r - (usedByRecords.get(personnelId) ?? 0);
-  };
-
-  // Bakiye aramasının formu, adresteki diğer seçimleri (üst filtreler, kayıt sayfası) korur
-  const keep = Object.entries(sp).filter(([k, v]) => typeof v === "string" && v !== "" && k !== "bkisi" && k !== "bsayfa") as [string, string][];
+  const data = await loadIzinler({ params: [], searchParams: toSearchParams(sp) });
+  const { year, projects, manage, records, total, balances, bTotal, keep } = data;
+  const projectId = data.projectId ?? undefined;
+  const name = data.name ?? undefined;
+  const type = data.type ?? undefined;
+  const evrak = data.evrak ?? undefined;
+  const bSearch = data.bSearch ?? undefined;
+  const usedByRecords = new Map(Object.entries(data.usedByRecords));
+  const remainingFor = (personnelId: string) => data.remaining[personnelId] ?? null;
 
   return (
     <>
       <FilterBar
         action="/izinler"
         fields={[
-          { name: "proje", label: "Proje", value: projectId, all: "Tüm projeler", options: projects.map((p) => ({ value: p.id, label: p.name })) },
+          { name: "proje", label: "Proje", value: projectId, all: "Tüm projeler", options: projects },
           { name: "ad", label: "Ad Soyad", kind: "text", value: name, placeholder: "Personel adı…" },
           { name: "yil", label: "Yıl", value: String(year), options: yearOptions() },
           { name: "tur", label: "İzin türü", value: type, all: "Tümü", options: LEAVE_TYPE_INFO.map((t) => ({ value: t.code, label: t.label })) },

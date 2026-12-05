@@ -1,23 +1,22 @@
 import type { Metadata } from "next";
-import { PersonnelDocs } from "@/components/personnel-docs";
-import { getLineNames } from "@/lib/lines";
-import { requireAccess } from "@/lib/modules";
+import { loadUniform } from "@/lib/loaders/personel";
+import { toSearchParams } from "@/lib/loaders/types";
+import { PersonnelDocsView } from "../../_gorunum/belgeler";
 
 export const metadata: Metadata = { title: "Kıyafet ve Ekipman" };
 
 export default async function UniformPage({ searchParams }: PageProps<"/personel/kiyafet">) {
-  await requireAccess("personel_kiyafet", "uniform.read");
+  const sp = await searchParams;
+  const data = await loadUniform({ params: [], searchParams: toSearchParams(sp) });
   return (
-    <PersonnelDocs
-      categories={["kiyafet_ekipman"]}
+    <PersonnelDocsView
+      data={data}
       title="Kıyafet ve Ekipman"
       description="Personel adına tıklayınca kıyafet ve ekipman teslim tutanakları açılır."
       path="/personel/kiyafet"
       mode="expand"
-      nameFilter
       headless
-      lineNames={await getLineNames()}
-      searchParams={await searchParams}
+      searchParams={sp}
     />
   );
 }

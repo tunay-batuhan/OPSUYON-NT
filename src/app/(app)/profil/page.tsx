@@ -3,27 +3,12 @@ import { LogOut } from "lucide-react";
 import { Badge, Card, CardHeader, PageHeader } from "@/components/ui";
 import { ChangePasswordForm } from "@/components/forms/profile-forms";
 import { logoutAction } from "@/app/actions/auth";
-import { requireUser } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
-import { formatDateTime } from "@/lib/format";
+import { loadProfil } from "@/lib/loaders/operasyon-genel";
 
 export const metadata: Metadata = { title: "Profil" };
 
 export default async function ProfilePage() {
-  const user = await requireUser();
-  const supabase = await createClient();
-  const { data: org } = user.organization_id
-    ? await supabase.from("organizations").select("name").eq("id", user.organization_id).maybeSingle()
-    : { data: null };
-
-  const rows: [string, string][] = [
-    ["Ad soyad", user.full_name],
-    ["Kullanıcı adı", `@${user.username}`],
-    ["Hesap türü", user.kind === "staff" ? (user.roleName ?? "Merkez") : "Müşteri"],
-    ...(org?.name ? ([["Firma", org.name]] as [string, string][]) : []),
-    ["Telefon", user.phone ?? "—"],
-    ["Son giriş", formatDateTime(user.last_login_at)],
-  ];
+  const { user, rows } = await loadProfil();
 
   return (
     <>

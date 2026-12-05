@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { Card, CardHeader } from "@/components/ui";
 import { OrganizationForm } from "@/components/forms/admin-forms";
-import { requireStaff } from "@/lib/auth";
+import { loadFirmaEkle } from "@/lib/loaders/merkez";
 
 export const metadata: Metadata = { title: "Yeni firma ekle" };
 
 export default async function OrganizationAddPage() {
-  await requireStaff("organizations.manage");
+  await loadFirmaEkle();
   return (
     <>
       <Card>

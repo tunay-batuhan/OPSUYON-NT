@@ -1,29 +1,14 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { headers } from "next/headers";
-import { notFound } from "next/navigation";
-import QRCode from "qrcode";
 import { AlertTriangle, ChevronLeft } from "lucide-react";
-import { requireStaff } from "@/lib/auth";
-import { requireModule } from "@/lib/modules";
-import { isUuid, str1 } from "@/lib/lookups";
-import { createClient } from "@/lib/supabase/server";
-import { patrolScanUrl } from "@/lib/patrol";
+import { loadDevriyeYazdir, type PatrolLabel } from "@/lib/loaders/operasyon-devriye";
+import { toSearchParams } from "@/lib/loaders/types";
 import { BRAND, BRAND_WORD } from "@/lib/brand";
 import { LogoMark } from "@/components/logo";
 import { cn } from "@/components/ui";
 import { PrintButton } from "./print-button";
 
 export const metadata: Metadata = { title: "Barkod Etiketleri" };
-
-/** QR'ın açacağı adresin kökü: SITE_URL (önerilen, ör. https://portal.opsuyon.com) yoksa bu isteğin adresi. */
-async function siteOrigin(): Promise<string> {
-  if (process.env.SITE_URL) return process.env.SITE_URL;
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
-  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
-  return `${proto}://${host}`;
-}
 
 /** Nokta adı uzadıkça küçülen yazı (en fazla 2 satır; daha uzunu "…" ile kesilir). 80 karaktere kadar. */
 function nameSize(name: string): string {
@@ -91,8 +76,7 @@ const PRINT_CSS = `
 .sheet svg circle[stroke^="url("] { stroke: #0a2a63 }
 `;
 
-type Row = { id: string; name: string; code: string; kind: "nokta" | "tur"; is_active: boolean; projects: { name: string } | null };
-type Label = Row & { no: number | null; svg: string };
+type Label = PatrolLabel;
 
 /** Etiket başlığındaki logo (lacivert bantta beyaz). Satır içi SVG'dir; her yazıcıda keskin çıkar. */
 function LabelLogo() {
@@ -142,48 +126,7 @@ function LabelCard({ l, index }: { l: Label; index: number }) {
  * aktif noktalar sırayla. `?nokta=<id>` ile tek etiket sayfanın sol üstüne basılır. QR, sitedeki /d/<kod> sayfasını açar.
  */
 export default async function PatrolLabelsPage({ searchParams }: PageProps<"/devriye/noktalar/yazdir">) {
-  await requireStaff("patrol.manage");
-  await requireModule("devriye");
-  const sp = await searchParams;
-  const projectId = str1(sp.proje);
-  const pointId = str1(sp.nokta);
-  if (!isUuid(projectId)) notFound();
-
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("patrol_points")
-    .select("id, name, code, kind, is_active, projects(name)")
-    .eq("project_id", projectId)
-    .order("sort_order")
-    .order("name")
-    .order("id");
-  const rows = (data ?? []) as unknown as Row[];
-  // etiketteki sıra numarası, yönetim ekranındaki "Sıra" ile aynı (pasif noktalar da sayılır)
-  const noOf = new Map(rows.filter((r) => r.kind === "nokta").map((r, i) => [r.id, i + 1]));
-  const tour = rows.filter((r) => r.kind === "tur" && r.is_active);
-  const checkpoints = rows.filter((r) => r.kind === "nokta" && r.is_active);
-  let points = [...tour, ...checkpoints];
-  if (isUuid(pointId)) points = points.filter((p) => p.id === pointId);
-  if (points.length === 0) notFound();
-
-  const origin = await siteOrigin();
-  const local = /\/\/(localhost|127\.|0\.0\.0\.0|192\.168\.|10\.)/.test(origin);
-  // QR kutusu 54 mm: içinde 3 modüllük sessiz bölge (quiet zone), çevresindeki beyaz etiket alanıyla en az 4 modül.
-  // Q düzeyi (%25 onarım): kirlenen/çizilen etikette de okunur
-  const labels: Label[] = await Promise.all(
-    points.map(async (p) => ({
-      ...p,
-      no: noOf.get(p.id) ?? null,
-      svg: await QRCode.toString(patrolScanUrl(origin, p.code), { type: "svg", margin: 3, errorCorrectionLevel: "Q" }),
-    })),
-  );
-  const sheets: Label[][] = [];
-  for (let i = 0; i < labels.length; i += PER_SHEET) sheets.push(labels.slice(i, i + PER_SHEET));
-
-  const summary =
-    labels.length === 1
-      ? "1 etiket · A7 (74 × 105 mm) · sayfanın sol üstüne basılır"
-      : `${labels.length} etiket · A7 (74 × 105 mm) · A4 yatay sayfada 8 etiket · ${sheets.length} sayfa`;
+  const { projectId, origin, local, sheets, summary } = await loadDevriyeYazdir({ params: [], searchParams: toSearchParams(await searchParams) });
 
   return (
     <>

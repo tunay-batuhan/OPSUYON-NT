@@ -1,21 +1,17 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ArrowLeft, Check, CheckCheck, Mail, Phone, RotateCcw, Trash2 } from "lucide-react";
 import { Badge, Card, CardHeader, PageHeader, btn } from "@/components/ui";
 import { ConfirmSubmit } from "@/components/confirm-dialog";
-import { requireSuperAdmin } from "@/lib/auth";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { formatDateTime } from "@/lib/format";
-import { CONTACT_STATUS, CONTACT_TOPICS, type ContactStatus } from "@/lib/schemas-contact";
+import { CONTACT_STATUS, type ContactStatus } from "@/lib/schemas-contact";
 import { deleteContactMessage, setContactMessageStatus } from "@/app/actions/contact";
-import { BRAND } from "@/lib/brand";
-import { STATUS_TONE, type ContactMessage } from "../shared";
+import { loadIletisimTalebi } from "@/lib/loaders/merkez";
+import { STATUS_TONE } from "../shared";
 
 export const metadata: Metadata = { title: "İletişim talebi" };
 
 const PATH = "/merkez/iletisim-talepleri";
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function StatusButton({ id, status, children, primary }: { id: string; status: ContactStatus; children: React.ReactNode; primary?: boolean }) {
   return (
@@ -28,28 +24,8 @@ function StatusButton({ id, status, children, primary }: { id: string; status: C
 }
 
 export default async function ContactMessagePage({ params }: PageProps<"/merkez/iletisim-talepleri/[id]">) {
-  await requireSuperAdmin();
   const { id } = await params;
-  if (!UUID_RE.test(id)) notFound();
-
-  const admin = createAdminClient();
-  const { data } = await admin
-    .from("contact_messages")
-    .select("id, full_name, company, email, phone, topic, message, status, created_at, updated_at, handled_at, handled_by")
-    .eq("id", id)
-    .maybeSingle();
-  if (!data) notFound();
-  const m = data as ContactMessage;
-  const { data: handler } = m.handled_by
-    ? await admin.from("profiles").select("full_name").eq("id", m.handled_by).maybeSingle()
-    : { data: null };
-
-  const topic = CONTACT_TOPICS[m.topic] ?? m.topic;
-  const quoted = m.message.split("\n").map((l) => `> ${l}`).join("\n");
-  const reply = `mailto:${m.email}?subject=${encodeURIComponent(`${BRAND} — ${topic} talebiniz`)}&body=${encodeURIComponent(
-    `Merhaba ${m.full_name},\n\n\n\n---\n${formatDateTime(m.created_at)} tarihli mesajınız:\n${quoted}`,
-  )}`;
-  const tel = m.phone ? `tel:${m.phone.replace(/[^\d+]/g, "")}` : null;
+  const { m, handlerName, topic, reply, tel } = await loadIletisimTalebi({ params: [id], searchParams: new URLSearchParams() });
 
   return (
     <>
@@ -85,7 +61,7 @@ export default async function ContactMessagePage({ params }: PageProps<"/merkez/
               {m.handled_at && (
                 <div>
                   <dt className="text-muted">Son durum değişikliği</dt>
-                  <dd>{formatDateTime(m.handled_at)}{handler?.full_name ? ` · ${handler.full_name}` : ""}</dd>
+                  <dd>{formatDateTime(m.handled_at)}{handlerName ? ` · ${handlerName}` : ""}</dd>
                 </div>
               )}
             </dl>

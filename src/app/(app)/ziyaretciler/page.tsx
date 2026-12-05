@@ -6,11 +6,10 @@ import { FilterBar } from "@/components/filter-bar";
 import { Pagination } from "@/components/pagination";
 import { VisitorDesk } from "@/components/visitors/visitor-desk";
 import { NavyHeader } from "@/components/tasks/task-form";
-import { requireAccess } from "@/lib/modules";
-import { getAccessibleProjects } from "@/lib/lookups";
-import { pagingFrom } from "@/lib/paging";
 import { dayTime, hhmm, logStatus } from "@/lib/visitor-shared";
-import { STATUS_OPTIONS, filterQuery, loadCounts, loadDesk, loadLogs, logFiltersFrom, recordableProjects } from "@/lib/visitors";
+import { STATUS_OPTIONS, filterQuery } from "@/lib/visitors";
+import { loadZiyaretciler } from "@/lib/loaders/operasyon-ziyaretciler";
+import { toSearchParams } from "@/lib/loaders/types";
 
 export const metadata: Metadata = { title: "Ziyaretçi Takip" };
 
@@ -19,23 +18,10 @@ export const metadata: Metadata = { title: "Ziyaretçi Takip" };
  * olana; güvenlik görevlisi aynı defteri telefonundan kullanır), altta sayaçlar, süzgeç, kayıtlar ve günlük rapor PDF.
  */
 export default async function VisitorsPage({ searchParams }: PageProps<"/ziyaretciler">) {
-  const user = await requireAccess("ziyaretci", "visitors.read");
   const sp = await searchParams;
-  const f = logFiltersFrom(sp);
-  const { from, to } = pagingFrom(sp);
-  const [projects, recordable, counts, { rows, total }] = await Promise.all([
-    getAccessibleProjects(),
-    recordableProjects(user),
-    loadCounts(f),
-    loadLogs(f, { from, to }),
-  ]);
-  const multiProject = projects.length > 1;
-  const projectName = new Map(projects.map((p) => [p.id, p.name]));
-  // defter: süzgeçte seçili proje (kayıt yetkisi varsa) ya da tek proje
-  const deskProject =
-    recordable.find((p) => p.id === f.projectId) ?? (user.kind === "customer" && recordable.length === 1 ? recordable[0] : undefined);
-  const desk = deskProject ? await loadDesk(deskProject.id) : null;
-  const q = filterQuery(f);
+  const { filters: f, multiProject, projectOptions, projectNames, deskProject, desk, recordableCount, counts, rows, total, query: q } =
+    await loadZiyaretciler({ params: [], searchParams: toSearchParams(sp) });
+  const projectName = new Map(Object.entries(projectNames));
 
   const counters = [
     { n: counts.visitors, label: "Ziyaretçi", hint: "Seçili tarihlerde", Icon: Users, tone: "blue", status: undefined },
@@ -61,7 +47,7 @@ export default async function VisitorsPage({ searchParams }: PageProps<"/ziyaret
           </div>
         </section>
       )}
-      {!desk && recordable.length > 0 && (
+      {!desk && recordableCount > 0 && (
         <p className="mb-6 rounded-xl bg-brand-soft px-4 py-3 text-sm text-brand">Deftere kayıt girmek için aşağıdaki süzgeçte bir <strong>Proje</strong> seçin.</p>
       )}
 
@@ -97,7 +83,7 @@ export default async function VisitorsPage({ searchParams }: PageProps<"/ziyaret
           <FilterBar
             action="/ziyaretciler"
             fields={[
-              ...(multiProject ? [{ name: "proje", label: "Proje", value: f.projectId, all: "Tüm projeler", options: projects.map((p) => ({ value: p.id, label: p.name })) }] : []),
+              ...(multiProject ? [{ name: "proje", label: "Proje", value: f.projectId, all: "Tüm projeler", options: projectOptions }] : []),
               { name: "bas", nameTo: "bit", label: "Tarih aralığı", kind: "daterange" as const, value: f.from, valueTo: f.to },
               { name: "tur", label: "Tür", value: f.kind, all: "Tümü", options: [{ value: "ziyaretci", label: "Ziyaretçi" }, { value: "kargo", label: "Kargo / teslimat" }] },
               { name: "durum", label: "Durum", value: f.status, all: "Tümü", options: STATUS_OPTIONS },

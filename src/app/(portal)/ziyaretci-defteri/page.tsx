@@ -2,10 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { DoorOpen } from "lucide-react";
 import { VisitorDesk } from "@/components/visitors/visitor-desk";
-import { requirePersonnel } from "@/lib/auth";
 import { cn } from "@/components/ui";
-import { guardProjects, loadDesk } from "@/lib/visitors";
-import { ownDeleteSince } from "@/lib/visitor-shared";
+import { loadZiyaretciDefteri } from "@/lib/loaders/portal";
+import { toSearchParams } from "@/lib/loaders/types";
 
 export const metadata: Metadata = { title: "Ziyaretçi defteri" };
 
@@ -14,13 +13,9 @@ export const metadata: Metadata = { title: "Ziyaretçi defteri" };
  * olduğu Güvenlik / Danışma projelerinde kayıt girer; birden çok proje varsa üstte seçer.
  */
 export default async function GuardDeskPage({ searchParams }: PageProps<"/ziyaretci-defteri">) {
-  const me = await requirePersonnel();
-  const projects = await guardProjects(me.personnel_id);
-  const sp = await searchParams;
-  const asked = typeof sp.proje === "string" ? sp.proje : undefined;
-  const project = projects.find((p) => p.id === asked) ?? projects[0];
+  const { project, projects, desk, myPersonnelId, ownDeleteSince } = await loadZiyaretciDefteri({ params: [], searchParams: toSearchParams(await searchParams) });
 
-  if (!project) {
+  if (!project || !desk) {
     return (
       <div className="rounded-2xl border border-dashed border-border bg-surface p-8 text-center">
         <DoorOpen className="mx-auto size-10 text-muted" aria-hidden />
@@ -29,7 +24,6 @@ export default async function GuardDeskPage({ searchParams }: PageProps<"/ziyare
       </div>
     );
   }
-  const desk = await loadDesk(project.id);
   return (
     <>
       <h1 className="text-2xl font-bold tracking-tight">Ziyaretçi defteri</h1>
@@ -49,7 +43,7 @@ export default async function GuardDeskPage({ searchParams }: PageProps<"/ziyare
         </nav>
       )}
       <div className="mt-5">
-        <VisitorDesk projectId={project.id} desk={desk} myPersonnelId={me.personnel_id} canDeleteAny={false} ownDeleteSince={ownDeleteSince()} />
+        <VisitorDesk projectId={project.id} desk={desk} myPersonnelId={myPersonnelId} canDeleteAny={false} ownDeleteSince={ownDeleteSince} />
       </div>
     </>
   );

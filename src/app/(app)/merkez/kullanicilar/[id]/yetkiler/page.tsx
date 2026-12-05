@@ -1,17 +1,18 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { Card, CardHeader, cn } from "@/components/ui";
 import { setStaffOverride } from "@/app/actions/users";
-import { moduleLabel } from "../data";
-import { loadUserDetail } from "../data";
+import { moduleLabel } from "@/lib/permissions";
+import { loadKullaniciYetkiler } from "@/lib/loaders/merkez";
 
 export const metadata: Metadata = { title: "Kişiye özel yetkiler" };
 
 /** Kullanıcı detayı › Kişiye özel yetkiler (yalnızca merkez kullanıcıları). */
 export default async function UserPermissionsPage({ params }: PageProps<"/merkez/kullanicilar/[id]/yetkiler">) {
   const { id } = await params;
-  const { u, isTargetSuper, staffOverrides, byModule, canEditStaffPerms, staffBase } = await loadUserDetail(id);
-  if (u.kind !== "staff") notFound();
+  const data = await loadKullaniciYetkiler({ params: [id], searchParams: new URLSearchParams() });
+  const { userId, isTargetSuper, canEditStaffPerms } = data;
+  const staffOverrides = new Map(Object.entries(data.staffOverrides));
+  const staffBase = new Set(data.staffBase);
   return (
     <Card>
       <CardHeader
@@ -21,7 +22,7 @@ export default async function UserPermissionsPage({ params }: PageProps<"/merkez
       />
       {isTargetSuper ? null : (
         <div className="divide-y divide-border">
-          {[...byModule.entries()].map(([mod, list]) => (
+          {data.byModule.map(([mod, list]) => (
             <details key={mod} open={list.some((p) => staffOverrides.has(p.code))} className="group">
               <summary className="flex cursor-pointer items-center justify-between px-5 py-3 text-sm font-semibold">
                 {moduleLabel[mod] ?? mod}
@@ -39,7 +40,7 @@ export default async function UserPermissionsPage({ params }: PageProps<"/merkez
                       </span>
                       {canEditStaffPerms ? (
                         <form action={setStaffOverride} className="inline-flex overflow-hidden rounded-lg border border-border bg-surface text-xs">
-                          <input type="hidden" name="user_id" value={u.id} />
+                          <input type="hidden" name="user_id" value={userId} />
                           <input type="hidden" name="permission_code" value={p.code} />
                           {([["default", `Rol (${staffBase.has(p.code) ? "var" : "yok"})`], ["allow", "İzin ver"], ["deny", "Engelle"]] as const).map(([mode, text]) => (
                             <button

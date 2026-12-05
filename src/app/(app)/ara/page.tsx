@@ -3,30 +3,14 @@ import type { Metadata } from "next";
 import { FileText, FolderKanban, Search, Users } from "lucide-react";
 import { Card, CardHeader, EmptyState, PageHeader } from "@/components/ui";
 import { NavForm } from "@/components/nav-progress";
-import { requireUser } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
-import { str1 } from "@/lib/lookups";
+import { loadAra } from "@/lib/loaders/operasyon-genel";
+import { toSearchParams } from "@/lib/loaders/types";
 
 export const metadata: Metadata = { title: "Ara" };
 
 export default async function SearchPage({ searchParams }: PageProps<"/ara">) {
-  const user = await requireUser();
   const sp = await searchParams;
-  const q = (str1(sp.q) ?? "").trim().slice(0, 60);
-  const like = `%${q.replace(/[%_\\]/g, " ").trim()}%`;
-
-  const supabase = await createClient();
-  const [projects, personnel, docs] = q.length >= 2
-    ? await Promise.all([
-        supabase.from("projects").select("id, name, organizations(name)").ilike("name", like).limit(8),
-        supabase.from("personnel").select("id, full_name, title").ilike("full_name", like).limit(8),
-        supabase.from("documents").select("id, title, project_id, projects(name)").ilike("title", like).limit(8),
-      ])
-    : [null, null, null];
-
-  const pr = (projects?.data ?? []) as unknown as { id: string; name: string; organizations: { name: string } | null }[];
-  const pe = (personnel?.data ?? []) as { id: string; full_name: string; title: string | null }[];
-  const dc = (docs?.data ?? []) as unknown as { id: string; title: string; project_id: string; projects: { name: string } | null }[];
+  const { user, q, pr, pe, dc } = await loadAra({ params: [], searchParams: toSearchParams(sp) });
 
   return (
     <>

@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { Badge, PageHeader } from "@/components/ui";
-import { Tabs, type TabItem } from "@/components/tabs";
-import { loadUserDetail } from "./data";
+import { Tabs } from "@/components/tabs";
+import { loadKullaniciDuzen } from "@/lib/loaders/merkez";
 
 /**
  * Kullanıcı detayı: başlık + sekmeler (her sekme tek iş).
@@ -11,21 +11,14 @@ import { loadUserDetail } from "./data";
  */
 export default async function UserDetailLayout({ params, children }: LayoutProps<"/merkez/kullanicilar/[id]">) {
   const { id } = await params;
-  const { u, manage, members, staffOverrides } = await loadUserDetail(id);
-  const base = `/merkez/kullanicilar/${u.id}`;
-  const tabs: TabItem[] = [{ href: base, label: "Hesap", exact: true }];
-  if (u.kind === "staff") tabs.push({ href: `${base}/yetkiler`, label: `Kişiye özel yetkiler${staffOverrides.size ? ` (${staffOverrides.size})` : ""}` });
-  if (u.kind === "customer") {
-    tabs.push({ href: `${base}/erisim`, label: `Proje erişimleri (${members.length})` });
-    if (manage) tabs.push({ href: `${base}/erisim-ver`, label: "Projeye erişim ver" });
-  }
+  const { user: u, tabs } = await loadKullaniciDuzen({ params: [id], searchParams: new URLSearchParams() });
 
   return (
     <>
       <PageHeader
         eyebrow={<Link href="/merkez/kullanicilar" className="inline-flex items-center gap-1 hover:text-fg"><ChevronLeft className="size-4" aria-hidden /> Kullanıcılar</Link>}
         title={u.full_name}
-        description={`@${u.username} · ${u.kind === "staff" ? (u.roles?.name ?? "Merkez") : (u.organizations?.name ?? "Müşteri")}`}
+        description={`@${u.username} · ${u.kind === "staff" ? (u.roleName ?? "Merkez") : (u.organizationName ?? "Müşteri")}`}
         actions={<Badge tone={u.is_active ? "success" : "danger"}>{u.is_active ? "Aktif" : "Kısıtlı"}</Badge>}
       />
       <Tabs items={tabs} />

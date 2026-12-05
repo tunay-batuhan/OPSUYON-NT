@@ -1,16 +1,12 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { Card, CardHeader } from "@/components/ui";
 import { FormTemplateUpload } from "@/components/forms/form-template-upload";
-import { canAnywhere } from "@/lib/auth";
-import { requireAccess } from "@/lib/modules";
+import { loadFormEkle } from "@/lib/loaders/operasyon-belgeler";
 
 export const metadata: Metadata = { title: "Form ekle" };
 
 export default async function FormAddPage() {
-  const user = await requireAccess("formlar", "forms.read");
-  const manage = user.kind === "staff" && canAnywhere(user, "documents.manage");
-  if (!manage) notFound();
+  await loadFormEkle();
   return (
     <>
       <Card>
