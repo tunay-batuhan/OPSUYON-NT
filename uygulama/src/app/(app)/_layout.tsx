@@ -15,8 +15,8 @@ type ShellData = Omit<AppShellProps, "children">;
  */
 export default function AppLayout() {
   const { data, error } = useVeri<ShellData>("kabuk");
-  // Telefon uygulaması yalnız merkez kullanıcıları içindir: açık kalmış bir müşteri oturumu kapatılır (giriş ekranına)
-  const yasak = Platform.OS !== "web" && data !== undefined && data !== null && data.kind !== "staff";
+  // Telefon uygulaması merkez ve müşteri hesapları içindir: açık kalmış bir personel oturumu kapatılır (giriş ekranına)
+  const yasak = Platform.OS !== "web" && data !== undefined && data !== null && (data.kind as string) === "personnel";
   useEffect(() => {
     if (yasak) void cikisYap();
   }, [yasak]);

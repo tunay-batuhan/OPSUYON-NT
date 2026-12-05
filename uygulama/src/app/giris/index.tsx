@@ -40,18 +40,21 @@ const inside = [
   { icon: QrCode, title: "QR devriye raporları", text: "Tur kayıtları, atlanan noktalar, PDF rapor" },
 ];
 
-/** Telefon uygulaması yalnız merkez kullanıcıları içindir; diğer hesaplar web'i kullanır. */
-export const TELEFON_YALNIZ_MERKEZ = "Telefon uygulaması merkez kullanıcıları içindir. Lütfen opsuyon.com üzerinden giriş yapın.";
+/** Telefon uygulaması merkez ve müşteri hesapları içindir; personel hesapları web'i (portal) kullanır. */
+export const TELEFON_PERSONEL_YOK = "Personel hesapları telefon uygulamasında kullanılamaz. Lütfen opsuyon.com üzerinden giriş yapın.";
+
+/** Personel portalının adresleri (giriş sonrası personel bunlardan birine yönlenir). */
+const PERSONEL_YOLU = /^\/(gorevlerim|hesabim)(\/|\?|$)/;
 
 async function login(values: LoginValues): Promise<ActionState> {
   try {
     return await eylem<ActionState>("auth.loginAction", values);
   } catch (e) {
     if (e instanceof Yonlendirme) {
-      if (!web && !/^\/merkez(\/|\?|$)/.test(e.yol)) {
-        // müşteri / personel: oturum hemen kapatılır, giriş ekranında kalınır
+      if (!web && PERSONEL_YOLU.test(e.yol)) {
+        // personel: oturum hemen kapatılır, giriş ekranında kalınır
         await eylem("auth.logoutAction").catch(() => undefined);
-        return { error: TELEFON_YALNIZ_MERKEZ };
+        return { error: TELEFON_PERSONEL_YOK };
       }
       git(e.yol, { replace: !web });
       return null;
@@ -72,7 +75,7 @@ function LoginForm() {
 
 /**
  * Telefon uygulamasının giriş ekranı: tanıtım sitesinin üst çubuğu / alt bilgisi yok (telefonda site yok). Aynı form
- * ve aynı server action; uygulama yalnız merkez kullanıcıları içindir (login() diğer hesapları geri çevirir).
+ * ve aynı server action; uygulama merkez ve müşteri hesapları içindir (login() personel hesaplarını geri çevirir).
  */
 function TelefonGiris() {
   const insets = useSafeAreaInsets();
@@ -91,12 +94,12 @@ function TelefonGiris() {
         <View className="mt-8 rounded-2xl border border-border bg-surface p-6 shadow-card">
           <View className="flex-row items-center gap-2">
             <Ikon icon={ShieldCheck} className="size-5 text-brand" />
-            <Text role="heading" aria-level={1} className="text-xl font-bold tracking-tight text-navy">Merkez girişi</Text>
+            <Text role="heading" aria-level={1} className="text-xl font-bold tracking-tight text-navy">Hesabınıza giriş yapın</Text>
           </View>
           <Text className="mt-1.5 text-sm text-muted">Kullanıcı adınız ve parolanızla giriş yapın.</Text>
           <LoginForm />
         </View>
-        <Text className="mt-6 text-center text-xs text-muted">Müşteri ve personel hesapları opsuyon.com üzerinden giriş yapar.</Text>
+        <Text className="mt-6 text-center text-xs text-muted">Hesaplar OPSUYON tarafından açılır; hesabınız yoksa yöneticinize başvurun. Personel hesapları opsuyon.com üzerinden giriş yapar.</Text>
       </ScrollView>
     </KeyboardAvoidingView>
   );

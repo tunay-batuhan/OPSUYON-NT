@@ -1,8 +1,8 @@
 # Telefon uygulaması (iOS / Android) durumu
 
-Kapsam (2026-12-05 kararı): yalnız **merkez** kullanıcıları, merkezin gördüğü bütün ekranlar. Müşteri ve personel
-hesapları web'i (opsuyon.com) kullanır; telefonda giriş yapmaya çalışınca oturum hemen kapatılır ve
-"Telefon uygulaması merkez kullanıcıları içindir…" mesajı gösterilir. Telefonda tanıtım sitesi, portal ve `/d/[kod]`
+Kapsam: **merkez ve müşteri** hesapları (2026-12-05: önce yalnız merkez; App Store'da "tek şirketin iç uygulaması"
+reddine (3.2) karşı aynı gün müşteri hesapları da açıldı). Personel hesapları web'i (opsuyon.com) kullanır; telefonda
+personel girişi oturumu hemen kapatır ve "Personel hesapları telefon uygulamasında kullanılamaz…" mesajı gösterilir. Telefonda tanıtım sitesi, portal ve `/d/[kod]`
 yoktur; bu adresler giriş ekranına yönlenir.
 
 ## Mimari
@@ -55,10 +55,41 @@ hepsi çalışıyor. Bu turda düzeltilenler:
 | Paylaşılan dosya adı "1796…-is-sozlesmesi.pdf" | her açılan dosya kendi klasöründe, asıl adıyla |
 | Belge yüklemede kamera yoktu | `dosyaSec` görsel kabul eden her alanda "Fotoğraf çek / Galeriden seç / Dosya seç" sorar |
 
+## App Store (iOS)
+
+- Apple ekibi 9C799TVH4P (bireysel hesap, satıcı adı VOYAFI DIGITAL LTD), bundle id `com.opsuyon.app`.
+- EAS projesi `@jetsims-team/opsuyon`; sürüm numarası EAS'ta tutulur (`appVersionSource: remote`, `autoIncrement`).
+  Mağaza derlemesi `EXPO_PUBLIC_API_URL=https://opsuyon.com` ile (`uygulama/eas.json`).
+- İmza: Voyafi ile ortak dağıtım sertifikası (EAS'ta). İlk derleme etkileşimli onay ister; sonrakiler
+  `eas build -p ios --profile production --non-interactive` ile gider (ASC API anahtarı ortam değişkenleriyle).
+- Mağaza metinleri ve ekran görüntüsü: `uygulama/magaza/ios/` (fastlane deliver biçimi, yalnız Türkçe, yalnız Türkiye).
+- Elle yapılanlar (API desteklemiyor): uygulama kaydını App Store Connect'te açmak, Uygulama Gizliliği etiketleri.
+- İnceleme hesabı: canlıda "Apple İnceleme" merkez rolü, bütün modüller salt okuma (kullanıcı kararı).
+- App Store kaydı: Apple ID 6843364903, yalnız Türkiye, ücretsiz, onaylanınca otomatik yayın. Gizlilik etiketleri: ad,
+  telefon, mesajlar, fotoğraf, diğer içerik, kullanıcı kimliği (uygulama işlevi, kimliğe bağlı, izleme yok).
+- Yükleme: `eas submit` API anahtarını etkileşimsiz kuramıyor; IPA `fastlane pilot upload --api_key_path …` ile yüklenir.
+
+## Google Play (Android)
+
+- Voyafi kurumsal geliştirici hesabı (5565473091657549010), uygulama kimliği 4972092618431383288, paket `com.opsuyon.app`.
+  Kurumsal hesap olduğu için 12 test kullanıcısı / 14 gün kuralı yok; doğrudan üretim kanalı.
+- Derleme: `eas build -p android --profile production` (ilk derlemede EAS anahtar deposu oluşturuldu; Play Uygulama
+  İmzalama açık, EAS anahtarı yükleme anahtarı). Mikrofon izni Android'de engelli (`blockedPermissions`), uygulama yalnız
+  fotoğraf çeker.
+- Mağaza görselleri: `uygulama/magaza/android/gorseller/` (512 simge, 1024×500 öne çıkan görsel, 4 telefon görüntüsü
+  1080×1920; öykünücüde test veritabanıyla çekildi, çerçeve/başlık sharp ile).
+- Her şey Play Console arayüzünden yapıldı: Voyafi'nin paylaşılan `fastlane` servis hesabına OPSUYON yetkisi verilmedi
+  (kullanıcı kararı: Voyafi ayarlarına dokunulmaz). Tarayıcı uzantı modunda dosya seçici kapalı olduğundan dosyalar
+  yerel bir sunucudan `fetch` + `DataTransfer` ile yüklendi.
+- Beyanlar: reklam yok, reklam kimliği yok, hedef yaş 18+, IARC "Diğer" (kullanıcı etkileşimi: yalnız davetli hesaplar),
+  veri güvenliği iOS etiketleriyle aynı (ad, telefon, kullanıcı kimliği, mesajlar, fotoğraf, dosyalar; paylaşım yok,
+  aktarımda şifreli; hesaplar kurum tarafından açılır). Oturum açma bilgisi: `apple.inceleme` (salt okuma).
+- Dağıtım: yalnız Türkiye, ücretsiz, yönetilen yayınlama kapalı (onaylanınca yayına girer). 1.0.0 (versionCode 2)
+  2026-12-05'te incelemeye gönderildi.
+
 ## Açık işler
 
 - Son tablo / form düzeltmeleri Android'de doğrulandı; iOS'ta yeniden bakılmalı (iki öykünücü aynı anda açılmaz).
 - Gerçek cihazda: kamera ile çekip yükleme, yazdırma kâğıt boyu (Android önizlemesi Letter ile açılıyor, A4 seçilmeli).
 - Sayfa değişince listenin başına kaydırma (`capaya`, teklif adımları) telefonda yok; küçük kolaylık.
-- EAS derlemesi ve mağaza: Apple Developer ve Google Play hesapları gerekir (kullanıcıdan).
 - Eğitimler listesinde pasif hizmet kolu ham kodla görünüyor ("kurumsal_tedarik"); web'de de aynı (veri).

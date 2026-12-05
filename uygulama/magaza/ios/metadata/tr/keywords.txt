@@ -1,0 +1,1 @@
+operasyon,güvenlik,temizlik,tesis,personel,devriye,puantaj,vardiya,izin,bordro,teklif,cari
