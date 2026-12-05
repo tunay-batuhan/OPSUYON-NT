@@ -1,0 +1,79 @@
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+@import "tailwindcss/utilities.css";
+
+@import "nativewind/theme";
+
+/* Renk ve tema: web panelinin src/app/globals.css dosyasından aynen alındı (iki panel aynı görünür). */
+:root {
+  --bg: #eaf0f8;
+  --surface: #fbfcfe;
+  --surface-2: #eff3f9;
+  --border: #d3dcea;
+  --fg: #0c1f45;
+  --muted: #5a6b86;
+
+  --brand: #1f6fe5;
+  --brand-hover: #1858c0;
+  --brand-fg: #ffffff;
+  --brand-soft: #dce9fc;
+  --navy: #0a2a63;
+  --accent: #fbbf24;
+  --accent-fg: #3b2a00;
+
+  --success: #159447;
+  --success-soft: #d6f3e1;
+  --warning: #b45309;
+  --warning-soft: #fdecc8;
+  --danger: #dc2626;
+  --danger-soft: #fde2e2;
+
+  /* sidebar */
+  --side-bg: #0a2a63;
+  --side-fg: #bcd0f2;
+  --side-fg-strong: #ffffff;
+  --side-hover: rgb(255 255 255 / 0.08);
+  --side-active: #1f6fe5;
+  --side-active-fg: #ffffff;
+  --side-border: rgb(255 255 255 / 0.12);
+
+  /* accents for tiles / chips */
+  --tone-teal: #0d9488;     --tone-teal-soft: #d9f4ef;
+  --tone-blue: #1f6fe5;     --tone-blue-soft: #dce9fc;
+  --tone-violet: #7c3aed;   --tone-violet-soft: #ece3fd;
+  --tone-amber: #f58a1f;    --tone-amber-soft: #fde8d0;
+  --tone-rose: #e11d48;     --tone-rose-soft: #fddde4;
+  --tone-emerald: #1fa255;  --tone-emerald-soft: #d6f3e1;
+
+  --line-guvenlik: #1f6fe5;
+  --line-temizlik: #1fa255;
+  --line-kurumsal_tedarik: #f58a1f;
+  --line-danisma_tesis: #7c3aed;
+  --line-teknik_personel: #0d9488;
+  --line-tesis_yonetimi: #b45309;
+  --shadow: 0 1px 2px rgb(12 31 69 / 0.08), 0 8px 24px rgb(12 31 69 / 0.08);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-fg: var(--brand-fg);
+  --color-brand-soft: var(--brand-soft);
+  --color-navy: var(--navy);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+      --shadow-card: var(--shadow);
+}
+
