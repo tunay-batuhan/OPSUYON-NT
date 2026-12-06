@@ -6,7 +6,9 @@
  *      konum (absolute, my-auto …), renk (text-*), döndürme (rotate-180, animate-spin) aynı Tailwind CSS'iyle çalışır.
  * Telefon: sınıfların renk ve boyutu simgenin `color` / `width` / `height` özelliklerine aktarılır (react-native-css).
  */
+import { useEffect } from "react";
 import { Platform, View } from "react-native";
+import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from "react-native-reanimated";
 import { styled } from "react-native-css";
 import type { LucideIcon, LucideProps } from "lucide-react-native";
 import { cn } from "./cn";
@@ -15,7 +17,24 @@ const SIZE = /(^|\s)(size|w|h)-/;
 /** Konum sınıfları (telefonda ortalayan kaba taşınır). */
 const KONUM = /^(absolute|inset(-[xy])?-|left-|right-|top-|bottom-|z-|pointer-events-)/;
 
-const nativeCache = new Map<LucideIcon, React.ComponentType<LucideProps & { className?: string }>>();
+const SPIN = /(^|\s)animate-spin(?=\s|$)/;
+
+/** Çocuğunu sürekli döndürür (web'deki `animate-spin`: 1 sn'de bir tur, doğrusal). */
+function Donen({ children }: { children: React.ReactNode }) {
+  const aci = useSharedValue(0);
+  useEffect(() => {
+    aci.value = withRepeat(withTiming(360, { duration: 1000, easing: Easing.linear }), -1, false);
+    return () => cancelAnimation(aci);
+  }, [aci]);
+  const stil = useAnimatedStyle(() => ({ transform: [{ rotate: `${aci.value}deg` }] }));
+  return (
+    <Animated.View aria-hidden pointerEvents="none" style={stil}>
+      {children}
+    </Animated.View>
+  );
+}
+
+const nativeCache =new Map<LucideIcon, React.ComponentType<LucideProps & { className?: string }>>();
 function nativeIcon(I: LucideIcon) {
   let C = nativeCache.get(I);
   if (!C) {
@@ -39,6 +58,16 @@ export function Ikon({ icon: I, className, strokeWidth, color }: { icon: LucideI
       >
         <I size="100%" color="currentColor" strokeWidth={strokeWidth} />
       </View>
+    );
+  }
+  // "animate-spin": Reanimated'ın CSS animasyonu SVG'de transform'u canlandıramaz; mağaza derlemesinde
+  // "No interpolator factory found for property: transform" ile uygulama çöker (Expo Go'da görünmez).
+  // Telefonda simge, kendisini döndüren bir kabın içinde çizilir.
+  if (className && SPIN.test(className)) {
+    return (
+      <Donen>
+        <Ikon icon={I} className={className.replace(SPIN, "").trim()} strokeWidth={strokeWidth} color={color} />
+      </Donen>
     );
   }
   const C = nativeIcon(I);

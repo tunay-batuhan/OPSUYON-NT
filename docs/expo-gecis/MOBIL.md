@@ -69,6 +69,19 @@ hepsi çalışıyor. Bu turda düzeltilenler:
   telefon, mesajlar, fotoğraf, diğer içerik, kullanıcı kimliği (uygulama işlevi, kimliğe bağlı, izleme yok).
 - Yükleme: `eas submit` API anahtarını etkileşimsiz kuramıyor; IPA `fastlane pilot upload --api_key_path …` ile yüklenir.
 
+### İlk ret (2026-12-06): 2.1.0 — girişte çökme
+
+- Apple: "The app crashed after the initial launch" (otomatik mesaj, çökme kaydı ekli değil).
+- Neden: düğmelerdeki yükleme simgesi (`Loader2` + `animate-spin`). react-native-css bu sınıfı Reanimated CSS
+  animasyonuna çevirir; animasyon doğrudan SVG simgeye uygulanınca mağaza derlemesinde
+  `[Reanimated] No interpolator factory found for property: transform` hatası çıkar ve uygulama kapanır. Expo Go'da
+  görünmez. "Giriş yap"a basıldığı anda olur.
+- Düzeltme: `components/icon.tsx` telefonda `animate-spin`'i simgeden alır, simgeyi Reanimated ile dönen bir
+  `Animated.View` içinde çizer. Kullanıcı adı kutusunda otomatik büyük harf / düzeltme kapatıldı (`form.tsx`).
+- Ders: mağazaya göndermeden önce **Release derlemesi** denenmeli, Expo Go yetmez. Yerelde:
+  `npx expo prebuild -p ios --no-install && cd ios && pod install && xcodebuild … -configuration Release -sdk iphonesimulator`.
+  Sonra `ios/` silinir ve `package.json` geri alınır (prebuild betikleri değiştirir; `ios/` kalırsa EAS onu kullanır).
+
 ## Google Play (Android)
 
 - Voyafi kurumsal geliştirici hesabı (5565473091657549010), uygulama kimliği 4972092618431383288, paket `com.opsuyon.app`.

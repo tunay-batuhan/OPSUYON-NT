@@ -337,7 +337,8 @@ export function TextField({
             maxLength={maxLength}
             inputMode={inputMode ?? (type === "email" ? "email" : type === "tel" ? "tel" : undefined)}
             keyboardType={KEYBOARD[type]}
-            autoCapitalize={titleCase ? "words" : type === "email" ? "none" : undefined}
+            autoCapitalize={titleCase ? "words" : type === "email" || autoComplete === "username" ? "none" : undefined}
+            autoCorrect={type === "email" || autoComplete === "username" ? false : undefined}
             autoComplete={(autoComplete ?? formAutoComplete) as TextInputProps["autoComplete"]}
             aria-label={label}
             aria-invalid={invalid || undefined}
