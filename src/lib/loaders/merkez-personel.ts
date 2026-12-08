@@ -211,7 +211,7 @@ export async function loadPersonelKarti({ params }: Ctx) {
 
   const sensitive = hasPermission(user, "personnel.sensitive.read");
   const manage = hasPermission(user, "personnel.manage");
-  const [lines, { data: person }, priv, { data: orgRows }, { data: asg }, { data: personal }, acc, { data: cards }] = await Promise.all([
+  const [lines, { data: person }, priv, { data: orgRows }, { data: asg }, { data: personal }, acc, { data: cards }, { data: term }] = await Promise.all([
     getServiceLines(),
     supabase.from("personnel").select(PERSONNEL_BASE_COLUMNS).eq("id", id).maybeSingle(),
     sensitive ? supabase.from("personnel_private").select("national_id, iban").eq("personnel_id", id).maybeSingle() : null,
@@ -222,9 +222,14 @@ export async function loadPersonelKarti({ params }: Ctx) {
     loadPersonnelAccount(user, id),
     // yemek kartı ve süreli belgeler (migration 20261127000100 uygulanmadıysa boş gelir, sayfa yine açılır)
     supabase.from("personnel").select(PERSONNEL_CARD_COLUMNS).eq("id", id).maybeSingle(),
+    // ayrılış açıklaması (migration 20261208000100; uygulanmadıysa boş gelir)
+    supabase.from("personnel_personal").select("termination_note").eq("personnel_id", id).maybeSingle(),
   ]);
   if (!person) notFound();
-  const p = { ...EMPTY_PERSONAL, ...EMPTY_CARDS, ...(personal ?? {}), ...(cards ?? {}), ...person } as unknown as Personnel;
+  const p = {
+    ...EMPTY_PERSONAL, ...EMPTY_CARDS, ...(personal ?? {}), ...(cards ?? {}), ...person,
+    termination_note: (term as { termination_note?: string | null } | null)?.termination_note ?? null,
+  } as unknown as Personnel;
   const orgs = (orgRows ?? []) as { id: string; name: string }[];
   // Firmalar arası geçiş: aktif görev varken olmaz; geçmiş görevi olan personeli yalnızca Süper Yönetici geçirir
   const assignments = (asg ?? []) as { end_date: string | null }[];

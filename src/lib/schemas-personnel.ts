@@ -60,8 +60,16 @@ export const personnelEditSchema = z
     ...cardFields,
     id: uuid("Personel"),
     status: z.enum(["active", "passive", "terminated"], "Durum seçin"),
+    // "Ayrıldı" seçilince açılan alanlar (web). Telefon uygulamasının formu bunları göndermez (undefined): sunucu
+    // o durumda kayıtlı değerleri korur.
+    termination_date: date("Ayrılış tarihi").optional(),
+    termination_note: opt("Ayrılış açıklaması", 500).optional(),
   })
-  .refine(hireAfterBirth, hireAfterBirthMsg);
+  .refine(hireAfterBirth, hireAfterBirthMsg)
+  .refine(
+    (v) => v.status !== "terminated" || !v.termination_date || !v.hire_date || v.termination_date >= v.hire_date,
+    { path: ["termination_date"], message: "Ayrılış tarihi işe giriş tarihinden önce olamaz" },
+  );
 
 /**
  * Merkez > Personel > Evrak ekle. Alan adları documentSchema ile aynıdır (registerDocument'a aynen geçer);

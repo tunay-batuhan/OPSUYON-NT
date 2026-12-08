@@ -34,6 +34,12 @@ export default async function PersonnelCardPage({ params }: PageProps<"/merkez/p
           <Item label="Telefon" value={p.phone} />
           <Item label="E-posta" value={p.email} />
           <Item label="İşe giriş" value={formatDate(p.hire_date)} />
+          {p.status === "terminated" && (
+            <>
+              <Item label="Ayrılış tarihi" value={p.termination_date ? formatDate(p.termination_date) : null} />
+              <Item label="Ayrılış açıklaması" value={p.termination_note} />
+            </>
+          )}
           <Item label="Doğum tarihi" value={formatDate(p.birth_date)} />
           <Item label="Doğum yeri" value={p.birth_place} />
           <Item label="Memleketi" value={p.hometown} />

@@ -12,7 +12,11 @@ import { LOADERS as site } from "./site";
 
 /** Tüm ekran loader'ları (her modül kendi dosyasına ekler; bu dosya yalnızca birleştirir). */
 export const LOADERS: Record<string, Loader> = {
-  kabuk: () => loadShell(),
+  // telefon uygulaması: yalnız web panelinde olan ekranlar menüye gelmez
+  kabuk: async () => {
+    const shell = await loadShell();
+    return { ...shell, items: shell.items.filter((i) => !i.webOnly) };
+  },
   ...merkez,
   ...projeler,
   ...personel,

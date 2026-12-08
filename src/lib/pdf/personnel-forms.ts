@@ -124,8 +124,7 @@ async function drawOrgHeader(doc: PDFDocument, page: PDFPage, org: OrgBranding |
 }
 
 /** İki sütunlu kutulu tablo; satır yüksekliği sabit. Dönen değer: tablonun altı. */
-function drawTable(page: PDFPage, rows: [string, string][], y: number, regular: PDFFont, bold: PDFFont): number {
-  const rowH = 44;
+function drawTable(page: PDFPage, rows: [string, string][], y: number, regular: PDFFont, bold: PDFFont, rowH = 44): number {
   const c1 = 190;
   const x0 = M;
   const x2 = W - M;
@@ -134,7 +133,16 @@ function drawTable(page: PDFPage, rows: [string, string][], y: number, regular: 
     page.drawRectangle({ x: x0, y: yt - rowH, width: x2 - x0, height: rowH, borderColor: INK, borderWidth: 1 });
     page.drawLine({ start: { x: x0 + c1, y: yt }, end: { x: x0 + c1, y: yt - rowH }, thickness: 1, color: INK });
     page.drawText(k, { x: x0 + 10, y: yt - rowH / 2 - 4, size: 11, font: bold, color: INK });
-    if (v) page.drawText(fit(v, x2 - x0 - c1 - 20, 12, regular), { x: x0 + c1 + 12, y: yt - rowH / 2 - 4.5, size: 12, font: regular, color: INK });
+    if (!v) return;
+    const maxW = x2 - x0 - c1 - 20;
+    if (regular.widthOfTextAtSize(v, 12) <= maxW) {
+      page.drawText(v, { x: x0 + c1 + 12, y: yt - rowH / 2 - 4.5, size: 12, font: regular, color: INK });
+      return;
+    }
+    // Sığmayan değer iki satıra bölünür (daha küçük punto); ikinci satır da taşarsa kısaltılır.
+    const lines = wrap(v, maxW, 10.5, regular);
+    const two = [lines[0], fit(lines.slice(1).join(" "), maxW, 10.5, regular)];
+    two.forEach((t, j) => page.drawText(t, { x: x0 + c1 + 12, y: yt - rowH / 2 + 2.5 - j * 13, size: 10.5, font: regular, color: INK }));
   });
   return y - rows.length * rowH;
 }
@@ -229,6 +237,106 @@ export async function buildExpiryNoticePdf(input: ExpiryNoticeInput): Promise<Ui
   signature(page, W - M - (W - 2 * M) / 4, y, "TEBELLÜĞ EDEN", input.person.full_name, input.person.title || "Personel", regular, bold);
   y -= 128;
   page.drawText("Tebellüğ tarihi: ...... / ...... / ............", { x: W - M - 220, y, size: 10, font: regular, color: INK });
+  footer(page, regular);
+  return doc.save();
+}
+
+export type LostItemReceiptInput = {
+  org: OrgBranding | null;
+  project: string;
+  item: string;
+  location: string;
+  foundAt: string;
+  foundBy: string | null;
+  owner: string | null;
+  receiver: string | null;
+  receiverPhone: string | null;
+  deliveredAt: string | null;
+  deliveredBy: string | null;
+};
+
+const fmtDayTime = (iso: string) =>
+  new Date(iso).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" });
+
+/**
+ * Kayıp / buluntu eşya teslim tutanağı (A4 dikey): projenin firmasının antedi, eşya ve teslim bilgileri, iki imza.
+ * Teslim kaydedilmediyse teslim alan / tarih alanları boş basılır (elle doldurulur).
+ */
+export async function buildLostItemReceiptPdf(input: LostItemReceiptInput): Promise<Uint8Array> {
+  const { doc, page, regular, bold } = await setup(`Kayıp Buluntu Eşya Teslim Tutanağı — ${input.item}`);
+  let y = await drawOrgHeader(doc, page, input.org, regular, bold);
+  page.drawText("KAYIP / BULUNTU EŞYA TESLİM TUTANAĞI", { x: M, y, size: 15, font: bold, color: INK });
+  y -= 26;
+  y = drawTable(
+    page,
+    [
+      ["PROJE / YER", input.project],
+      ["EŞYA", input.item],
+      ["BULUNDUĞU YER", input.location],
+      ["BULUNMA TARİHİ", fmtDayTime(input.foundAt)],
+      ["BULAN KİŞİ", input.foundBy ?? ""],
+      ["EŞYANIN SAHİBİ", input.owner ? upper(input.owner) : ""],
+      ["TESLİM ALAN", input.receiver ? upper(input.receiver) : ""],
+      ["TELEFONU", input.receiverPhone ?? ""],
+      ["TESLİM TARİHİ", input.deliveredAt ? fmtDayTime(input.deliveredAt) : ""],
+    ],
+    y, regular, bold, 34,
+  );
+  y -= 26;
+  for (const line of wrap("Yukarıda tanımı yapılan eşya, eksiksiz ve hasarsız olarak teslim alınmıştır. İşbu tutanak iki nüsha olarak düzenlenip imza altına alınmıştır.", W - 2 * M, 10.5, regular)) {
+    page.drawText(line, { x: M, y, size: 10.5, font: regular, color: INK });
+    y -= 15;
+  }
+  y -= 34;
+  signature(page, M + (W - 2 * M) / 4, y, "TESLİM EDEN", input.deliveredBy ?? "", "Görevli", regular, bold);
+  signature(page, W - M - (W - 2 * M) / 4, y, "TESLİM ALAN", input.receiver ?? "", input.receiverPhone ?? "", regular, bold);
+  footer(page, regular);
+  return doc.save();
+}
+
+export type AssetAssignmentInput = {
+  org: OrgBranding | null;
+  project: string;
+  asset: string;
+  category: string;
+  code: string | null;
+  location: string | null;
+  personnel: string;
+  personnelTitle: string | null;
+  assignedAt: string | null;
+  issuer: string;
+};
+
+/** Demirbaş zimmet tutanağı (A4 dikey): demirbaş ve zimmet bilgileri, teslim eden (merkez) / teslim alan (personel). */
+export async function buildAssetAssignmentPdf(input: AssetAssignmentInput): Promise<Uint8Array> {
+  const { doc, page, regular, bold } = await setup(`Demirbaş Zimmet Tutanağı — ${input.asset}`);
+  let y = await drawOrgHeader(doc, page, input.org, regular, bold);
+  page.drawText("DEMİRBAŞ ZİMMET TUTANAĞI", { x: M, y, size: 15, font: bold, color: INK });
+  y -= 26;
+  y = drawTable(
+    page,
+    [
+      ["PROJE / YER", input.project],
+      ["DEMİRBAŞ", input.asset],
+      ["TÜRÜ", input.category],
+      ["DEMİRBAŞ / SERİ NO", input.code ?? ""],
+      ["KONUMU", input.location ?? ""],
+      ["ZİMMETLENEN PERSONEL", upper(input.personnel)],
+      ["ZİMMET TARİHİ", input.assignedAt ? fmtDay(input.assignedAt) : ""],
+    ],
+    y, regular, bold, 36,
+  );
+  y -= 26;
+  const text =
+    "Yukarıda bilgileri yazılı demirbaşı sağlam ve çalışır durumda teslim aldım. Demirbaşı özenle kullanacağımı, kaybı ya da " +
+    "kusurumdan doğan hasarı bildireceğimi, görevim sona erdiğinde ya da istendiğinde eksiksiz iade edeceğimi kabul ederim.";
+  for (const line of wrap(text, W - 2 * M, 10.5, regular)) {
+    page.drawText(line, { x: M, y, size: 10.5, font: regular, color: INK });
+    y -= 15;
+  }
+  y -= 34;
+  signature(page, M + (W - 2 * M) / 4, y, "TESLİM EDEN", input.issuer, "", regular, bold);
+  signature(page, W - M - (W - 2 * M) / 4, y, "TESLİM ALAN", input.personnel, input.personnelTitle || "Personel", regular, bold);
   footer(page, regular);
   return doc.save();
 }

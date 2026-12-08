@@ -306,6 +306,19 @@ function MealCardFormLink({ personnelId }: { personnelId: string }) {
   );
 }
 
+/** Durum "Ayrıldı" seçilince: ayrılış tarihi ve açıklaması (Kadir, 4 Aralık). */
+function TerminationFields() {
+  const { control } = useFormContext();
+  const status = useWatch({ control, name: "status" }) as string | undefined;
+  if (status !== "terminated") return null;
+  return (
+    <>
+      <TextField name="termination_date" type="date" label="Ayrılış tarihi" hint="Boş bırakılırsa bugünün tarihi yazılır" />
+      <TextareaField name="termination_note" label="Ayrılış açıklaması" rows={2} placeholder="Örn. Kendi isteğiyle ayrıldı" className="sm:col-span-2" />
+    </>
+  );
+}
+
 function PersonnelFields({
   lines, orgs, canSensitive, edit, orgChange = "free", personnelId,
 }: { lines: Option[]; orgs: Option[]; canSensitive: boolean; edit?: boolean; orgChange?: OrgChange; personnelId?: string }) {
@@ -329,6 +342,7 @@ function PersonnelFields({
               options={[{ value: "active", label: "Aktif" }, { value: "passive", label: "Pasif" }, { value: "terminated", label: "Ayrıldı" }]}
             />
           )}
+          {edit && <TerminationFields />}
         </FormGrid>
       </FormSection>
 
@@ -411,7 +425,7 @@ type CardKey =
   | "id" | "first_name" | "last_name" | "title" | "service_line" | "organization_id" | "hire_date" | "phone" | "email" | "status"
   | "birth_date" | "birth_place" | "hometown" | "address" | "marital_status" | "height_cm" | "weight_kg"
   | "pants_size" | "shirt_size" | "coat_size" | "shoe_size" | "emergency_phone" | "emergency_contact_name"
-  | "meal_card_no" | "health_report_until" | "security_card_until";
+  | "meal_card_no" | "health_report_until" | "security_card_until" | "termination_date" | "termination_note";
 
 export function PersonnelEditForm({
   person, lines, orgs, canSensitive, orgChange,
@@ -436,6 +450,7 @@ export function PersonnelEditForm({
         pants_size: s(person.pants_size), shirt_size: s(person.shirt_size), coat_size: s(person.coat_size), shoe_size: s(person.shoe_size),
         emergency_phone: s(person.emergency_phone), emergency_contact_name: s(person.emergency_contact_name),
         meal_card_no: s(person.meal_card_no), health_report_until: s(person.health_report_until), security_card_until: s(person.security_card_until),
+        termination_date: s(person.termination_date), termination_note: s(person.termination_note),
       }}
       action={updatePersonnel}
       resetOnSuccess={false}

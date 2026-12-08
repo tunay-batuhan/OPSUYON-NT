@@ -6,8 +6,8 @@ import { createClient } from "@/lib/supabase/server";
 import { guard, validate } from "@/lib/form";
 import { registerDocument } from "@/app/actions/documents";
 import {
-  inspectionDocSchema, timesheetDocSchema,
-  type InspectionDocValues, type TimesheetDocValues,
+  EMERGENCY_DOC_TYPES, emergencyDocSchema, inspectionDocSchema, timesheetDocSchema,
+  type EmergencyDocValues, type InspectionDocValues, type TimesheetDocValues,
 } from "@/lib/schemas-ops";
 import type { ActionState } from "@/lib/action-types";
 
@@ -85,5 +85,30 @@ export async function addInspectionDocument(values: InspectionDocValues): Promis
     if (!res?.ok) return res;
     revalidatePath("/denetimler");
     return { ok: true, message: `Denetim raporu eklendi: ${title}` };
+  });
+}
+
+/** Acil durum ve tahliye belgesi ekle: başlık "<Tür> GG.AA.YYYY – Proje"; dönem belge tarihinden türetilir. */
+export async function addEmergencyDocument(values: EmergencyDocValues): Promise<ActionState> {
+  return guard(async () => {
+    await assertStaff("documents.manage");
+    const v = validate(emergencyDocSchema, values);
+    if (!v.ok) return v.state;
+    const d = v.data;
+    const name = await projectName(d.project_id);
+    if (!name) return notFoundProject;
+
+    const label = EMERGENCY_DOC_TYPES.find((t) => t.value === d.doc_type)?.label ?? "Acil Durum Belgesi";
+    const [y, m, day] = d.doc_date.split("-");
+    const title = fit(`${label} ${day}.${m}.${y} – ${name}`);
+    const res = await registerDocument({
+      project_id: d.project_id, category_code: "acil_durum", title, personnel_id: "",
+      period_month: String(Number(m)), period_year: y, description: label, customer_visible: d.customer_visible,
+      storage_path: d.storage_path, file_name: d.file_name, mime_type: d.mime_type, size_bytes: d.size_bytes,
+      inspection_date: "", inspection_shift: "",
+    });
+    if (!res?.ok) return res;
+    revalidatePath("/acil-durum");
+    return { ok: true, message: `Belge eklendi: ${title}` };
   });
 }

@@ -264,8 +264,11 @@ export async function updatePersonnel(values: PersonnelEditValues): Promise<Acti
         ...cardColumns(d),
         organization_id: newOrg,
         status: d.status,
-        // Ayrılış tarihi yalnızca durum ilk kez "Ayrıldı" yapıldığında yazılır; sonraki kayıtlarda korunur
-        termination_date: d.status === "terminated" ? (cur?.termination_date ?? isoDayInTurkey()) : null,
+        // Ayrılış tarihi: formda girildiyse o (web); boşsa ya da alan hiç gelmediyse (telefon) kayıtlı tarih, o da
+        // yoksa bugün. "Ayrıldı" değilse tarih ve açıklama silinir.
+        termination_date: d.status === "terminated" ? (nul(d.termination_date ?? "") ?? cur?.termination_date ?? isoDayInTurkey()) : null,
+        // açıklama yalnız form gönderdiyse değişir (telefon formu göndermez)
+        ...(d.status !== "terminated" ? { termination_note: null } : d.termination_note !== undefined ? { termination_note: nul(d.termination_note) } : {}),
       })
       .eq("id", d.id);
     if (error) return { error: pgMessage(error) };

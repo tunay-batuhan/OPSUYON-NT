@@ -51,6 +51,25 @@ export const leaveRecordDocSchema = z
   .refine((v) => !v.end_date || !v.return_date || v.return_date > v.end_date, { path: ["return_date"], message: "İşe dönüş tarihi, izin son tarihinden sonra olmalı" })
   .refine((v) => !v.file_name || v.storage_path !== "", { path: ["storage_path"], message: "Evrak yükleniyor; bitince tekrar kaydedin" });
 
+/** Acil durum ve tahliye belgesi türleri (başlıkta türün adı kullanılır). */
+export const EMERGENCY_DOC_TYPES = [
+  { value: "acil_durum_plani", label: "Acil Durum Planı" },
+  { value: "tahliye_plani", label: "Tahliye Planı" },
+  { value: "tatbikat_raporu", label: "Tatbikat Raporu" },
+  { value: "acil_durum_ekibi", label: "Acil Durum Ekipleri" },
+  { value: "diger", label: "Acil Durum Belgesi" },
+] as const;
+
+/** Acil durum ve tahliye belgesi: proje + tür + belge tarihi; dönem tarihten türetilir. */
+export const emergencyDocSchema = z.object({
+  project_id: uuid("Proje"),
+  doc_type: z.string().refine((v) => EMERGENCY_DOC_TYPES.some((t) => t.value === v), "Belge türünü seçin"),
+  doc_date: date("Belge tarihi", true).refine((v) => v === "" || /^\d{4}-\d{2}-\d{2}$/.test(v), "Geçerli bir tarih girin"),
+  customer_visible: z.boolean(),
+  ...requiredFile,
+});
+export type EmergencyDocValues = z.infer<typeof emergencyDocSchema>;
+
 export type TimesheetDocValues = z.infer<typeof timesheetDocSchema>;
 export type InspectionDocValues = z.infer<typeof inspectionDocSchema>;
 export type LeaveRecordDocValues = z.infer<typeof leaveRecordDocSchema>;

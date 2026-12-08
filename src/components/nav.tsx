@@ -5,7 +5,7 @@ import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Banknote, BarChart3, Bell, BookOpen, Building2, Calculator, DoorOpen, CalendarClock, CalendarOff, CalendarCheck, ChevronDown, ClipboardCheck, ClipboardList,
-  FileSignature, FileStack, FolderKanban, Gavel, GraduationCap, History, Home, Inbox, Loader2, MessageSquare, Receipt, Route, ShieldAlert, SlidersHorizontal, UserCog, UserRound, Users,
+  Armchair, FileSignature, FileStack, FolderKanban, Gavel, GraduationCap, History, Home, Inbox, Loader2, MessageSquare, PackageSearch, Receipt, Route, ShieldAlert, Siren, SlidersHorizontal, UserCog, UserRound, Users,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/components/ui";
@@ -45,6 +45,9 @@ export const navIcons: Record<string, LucideIcon> = {
   tasks: ClipboardList,
   visitors: DoorOpen,
   offers: Calculator,
+  lostfound: PackageSearch,
+  assets: Armchair,
+  emergency: Siren,
 };
 
 export type NavChild = { href: string; label: string; exact?: boolean };
@@ -60,6 +63,8 @@ export type NavItem = {
   children?: NavChild[];
   /** Etiketin yanında küçük rozet (örn. "Demo": henüz onaylanmamış bölüm). */
   badge?: string;
+  /** Yalnız web panelinde: telefon uygulamasının menüsüne gönderilmez (ekranı telefonda yok). */
+  webOnly?: boolean;
 };
 
 export function isActive(pathname: string, item: Pick<NavItem, "href" | "exact" | "match">) {

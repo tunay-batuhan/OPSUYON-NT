@@ -77,6 +77,8 @@ export type Personnel = {
   email: string | null;
   hire_date: string | null;
   termination_date: string | null;
+  /** ayrılış açıklaması (personnel_personal görünümünden; kişisel bilgi yetkisiyle) */
+  termination_note?: string | null;
   status: "active" | "passive" | "terminated";
   notes: string | null;
   birth_date: string | null;

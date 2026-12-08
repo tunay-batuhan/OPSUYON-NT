@@ -104,6 +104,10 @@ function customerMenu(user: CurrentUser, on: Set<string>, extra: MenuExtras): Na
   if (on.has("ziyaretci") && can("visitors.read")) items.push({ href: "/ziyaretciler", label: "Ziyaretçi Takip", icon: "visitors" });
 
   if (on.has("risk_analizi") && can("risk.read")) items.push({ href: "/risk-analizi", label: "Risk Analizi", icon: "risk" });
+  // yalnız web (telefon uygulamasında bu ekranlar yok): kabuk verisi telefona giderken süzülür
+  if (on.has("acil_durum") && can("emergency.read")) items.push({ href: "/acil-durum", label: "Acil Durum ve Tahliye", icon: "emergency", webOnly: true });
+  if (on.has("kayip_buluntu") && can("lostfound.read")) items.push({ href: "/kayip-buluntu", label: "Kayıp ve Buluntu", icon: "lostfound", webOnly: true });
+  if (on.has("demirbas") && can("assets.read")) items.push({ href: "/demirbas", label: "Demirbaş ve Varlık", icon: "assets", webOnly: true });
 
   const cari = sectionPages("cari", user, on);
   if (cari.length) items.push({ href: cari[0].href, label: "Cari Hesap", icon: "ledger", match: ["/cari-hesap"] });
@@ -133,6 +137,9 @@ function staffMenu(user: CurrentUser, extra: MenuExtras): NavItem[] {
     { href: "/devriye/rapor", label: "Devriye Sistemi", icon: "patrol", anyOf: ["patrol.read", "patrol.manage"], match: ["/devriye"] },
     { href: "/ziyaretciler", label: "Ziyaretçi Takip", icon: "visitors", anyOf: ["visitors.read"] },
     { href: "/risk-analizi", label: "Risk Analizi", icon: "risk", anyOf: ["risk.read"] },
+    { href: "/acil-durum", label: "Acil Durum ve Tahliye", icon: "emergency", anyOf: ["emergency.read"], webOnly: true },
+    { href: "/kayip-buluntu", label: "Kayıp ve Buluntu", icon: "lostfound", anyOf: ["lostfound.read"], webOnly: true },
+    { href: "/demirbas", label: "Demirbaş ve Varlık", icon: "assets", anyOf: ["assets.read"], webOnly: true },
     { href: "/cari-hesap", label: "Cari Hesap", icon: "ledger", anyOf: ["ledger.read"], match: ["/cari-hesap"] },
     { href: "/mesajlar", label: "Mesajlar", icon: "messages", anyOf: ["messages.use", "messages.manage"] },
     // satış: müşterinin yanında tabletten teklif (yalnızca merkez)
@@ -149,7 +156,7 @@ function staffMenu(user: CurrentUser, extra: MenuExtras): NavItem[] {
     .map((d) => {
       // Devriye alt sayfaları (Rapor, Noktalar, Yeni nokta) sayfada sekme; menüdeki öğe ilk sekmeye gider
       const href = d.icon === "patrol" ? (sectionPages("devriye", user, new Set())[0]?.href ?? d.href) : d.href;
-      return { href, label: d.label, icon: d.icon, exact: d.exact, group: d.group, match: d.match, badge: d.badge };
+      return { href, label: d.label, icon: d.icon, exact: d.exact, group: d.group, match: d.match, badge: d.badge, webOnly: d.webOnly };
     });
 }
 

@@ -156,7 +156,7 @@ export async function loadRiskAnalizi({ searchParams }: Ctx, { belgeler = true }
   const user = await requireAccess("risk_analizi", "risk.read");
   const staff = user.kind === "staff";
   const options = { filters: riskFilters(staff), deletable: staff, emptyText: riskEmpty(staff) };
-  const docs = belgeler ? await riskBelgeleri(user, spRecord(searchParams), options.filters) : null;
+  const docs = belgeler ? await projeBelgeleri("risk_analizi", RISK_PATH, user, spRecord(searchParams), options.filters) : null;
   return { staff, path: RISK_PATH, ...options, docs };
 }
 
@@ -168,7 +168,9 @@ export async function loadRiskAnalizi({ searchParams }: Ctx, { belgeler = true }
  * kullanıcı requireAccess'ten gelir, belgeler + hizmet alanları + projeler aynı anda okunur. Silme: deletable (merkez)
  * ve documents.manage — loadServiceDocuments'teki `deletable ? getCurrentUser()` ile aynı kural.
  */
-async function riskBelgeleri(
+async function projeBelgeleri(
+  category: string,
+  path: string,
   user: Awaited<ReturnType<typeof requireAccess>>,
   searchParams: ReturnType<typeof spRecord>,
   filters: { hat?: boolean; project?: boolean; period?: boolean },
@@ -185,7 +187,7 @@ async function riskBelgeleri(
   let q = supabase
     .from("documents")
     .select("id, title, file_name, mime_type, size_bytes, period_year, period_month, created_at, projects!inner(name, service_line)", { count: "exact" })
-    .eq("category_code", "risk_analizi")
+    .eq("category_code", category)
     .order("period_year", { ascending: false, nullsFirst: false })
     .order("period_month", { ascending: false, nullsFirst: false })
     .order("created_at", { ascending: false })
@@ -203,7 +205,7 @@ async function riskBelgeleri(
     const p = new URLSearchParams();
     for (const [k, v] of Object.entries(searchParams)) if (typeof v === "string" && v !== "" && k !== "belge") p.set(k, v);
     p.set("belge", id);
-    return `${RISK_PATH}?${p.toString()}`;
+    return `${path}?${p.toString()}`;
   };
 
   // getHatOptions ile aynı: merkez tüm aktif hizmet alanlarını, müşteri yalnız projesi olanları görür
@@ -236,6 +238,40 @@ export async function loadRiskEkle() {
   };
 }
 export type RiskEkleData = Awaited<ReturnType<typeof loadRiskEkle>>;
+
+/* ------------------------------------------------------------------ */
+/* Acil Durum ve Tahliye (yalnız web)                                  */
+/* ------------------------------------------------------------------ */
+/** Acil Durum ve Tahliye bölümü: açıklama (müşteri / merkez) ve sekmeler. */
+export async function loadAcilDurumKabuk() {
+  const user = await getCurrentUser();
+  const manage = Boolean(user && hasPermission(user, "documents.manage"));
+  return { customer: user?.kind === "customer", manage };
+}
+
+const ACIL_PATH = "/acil-durum";
+
+/** Acil durum / tahliye planları, tatbikat raporları: Risk Analizi ile aynı liste (proje belgesi, PDF). */
+export async function loadAcilDurum({ searchParams }: Ctx, { belgeler = true }: { belgeler?: boolean } = {}) {
+  const user = await requireAccess("acil_durum", "emergency.read");
+  const staff = user.kind === "staff";
+  const options = {
+    filters: riskFilters(staff),
+    deletable: staff,
+    emptyText: staff
+      ? "Henüz acil durum belgesi yüklenmemiş. “Belge ekle” sekmesinden ekleyebilirsiniz."
+      : "Henüz acil durum belgesi yüklenmemiş.",
+  };
+  const docs = belgeler ? await projeBelgeleri("acil_durum", ACIL_PATH, user, spRecord(searchParams), options.filters) : null;
+  return { staff, path: ACIL_PATH, ...options, docs };
+}
+
+/** Acil durum belgesi ekle: yalnız belge yöneticisi merkez kullanıcısı. */
+export async function loadAcilDurumEkle() {
+  await requireStaff("documents.manage");
+  const projects = await getAccessibleProjects();
+  return { projects: projects.map((p) => ({ value: p.id, label: p.name })) };
+}
 
 /** operasyon › belgeler ekranlarının loader'ları (operasyon.ts birleştirir). */
 export const LOADERS: Record<string, Loader> = {

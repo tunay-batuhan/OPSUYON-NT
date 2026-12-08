@@ -4,8 +4,8 @@ import { useId, useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { CheckCircle2, FileUp, Loader2 } from "lucide-react";
 import { prepareUpload } from "@/app/actions/documents";
-import { addInspectionDocument, addPayrollDocument, addRiskDocument, addTimesheetDocument } from "@/app/actions/ops-docs";
-import { EMPTY_FILE, inspectionDocSchema, timesheetDocSchema } from "@/lib/schemas-ops";
+import { addEmergencyDocument, addInspectionDocument, addPayrollDocument, addRiskDocument, addTimesheetDocument } from "@/app/actions/ops-docs";
+import { EMERGENCY_DOC_TYPES, EMPTY_FILE, emergencyDocSchema, inspectionDocSchema, timesheetDocSchema } from "@/lib/schemas-ops";
 import { MONTHS } from "@/lib/format";
 import { CheckboxField, Form, FormGrid, SelectField, SubmitButton, TextField } from "@/components/forms/form";
 
@@ -240,6 +240,45 @@ export function InspectionUploadForm({ projects }: { projects: Option[] }) {
       </FormGrid>
       <SubmitButton>
         <FileUp className="size-4" aria-hidden /> Denetimi ekle
+      </SubmitButton>
+    </Form>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Acil durum ve tahliye belgesi ekle (proje + tür + tarih + dosya)     */
+/* ------------------------------------------------------------------ */
+export function EmergencyUploadForm({ projects }: { projects: Option[] }) {
+  const [fileKey, setFileKey] = useState(0);
+  const reset = () => setFileKey((k) => k + 1);
+  const nameOf = new Map(projects.map((p) => [p.value, p.label]));
+
+  return (
+    <Form
+      schema={emergencyDocSchema}
+      defaultValues={{ project_id: "", doc_type: "", doc_date: "", customer_visible: true, ...EMPTY_FILE }}
+      action={addEmergencyDocument}
+      onSuccess={reset}
+      className="space-y-4 p-5"
+    >
+      <FormGrid cols={6}>
+        <OwnerSelect name="project_id" label="Proje adı" options={projects} onReset={reset} className="sm:col-span-2" />
+        <SelectField name="doc_type" label="Belge türü" required className="sm:col-span-2" options={EMERGENCY_DOC_TYPES.map((t) => ({ value: t.value, label: t.label }))} />
+        <TextField name="doc_date" type="date" label="Belge / tatbikat tarihi" required className="sm:col-span-2" />
+        <FileArea key={fileKey} category="acil_durum" accept=".pdf,image/*" hint="Belgeyi seçin (PDF veya görsel — en fazla 50 MB)" />
+        <CheckboxField name="customer_visible" label="Müşteri görebilsin" hint="İşaretliyse müşteri Acil Durum ve Tahliye ekranında bu belgeyi görür (yetkisi varsa)." className="sm:col-span-6" />
+        <TitlePreview
+          build={(v) => {
+            const name = nameOf.get(v.project_id);
+            const type = EMERGENCY_DOC_TYPES.find((t) => t.value === v.doc_type)?.label;
+            if (!name || !type || !/^\d{4}-\d{2}-\d{2}$/.test(v.doc_date ?? "")) return null;
+            const [y, m, d] = v.doc_date.split("-");
+            return `${type} ${d}.${m}.${y} – ${name}`;
+          }}
+        />
+      </FormGrid>
+      <SubmitButton>
+        <FileUp className="size-4" aria-hidden /> Belgeyi ekle
       </SubmitButton>
     </Form>
   );
