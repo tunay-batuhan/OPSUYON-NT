@@ -139,6 +139,7 @@ function PersonnelFields({
               options={[{ value: "active", label: "Aktif" }, { value: "passive", label: "Pasif" }, { value: "terminated", label: "Ayrıldı" }]}
             />
           )}
+          {edit && <TerminationFields />}
         </FormGrid>
       </FormSection>
 
@@ -218,13 +219,26 @@ export function PersonnelForm({ lines, orgs, canSensitive, onSaved }: { lines: O
   );
 }
 
+/** Durum "Ayrıldı" seçilince: ayrılış tarihi (boşsa bugün) ve açıklaması. */
+function TerminationFields() {
+  const { control } = useFormContext();
+  const status = useWatch({ control, name: "status" }) as string | undefined;
+  if (status !== "terminated") return null;
+  return (
+    <>
+      <TextField name="termination_date" type="date" label="Ayrılış tarihi" hint="Boş bırakılırsa bugünün tarihi yazılır" />
+      <TextareaField name="termination_note" label="Ayrılış açıklaması" rows={2} placeholder="Örn. Kendi isteğiyle ayrıldı" className="sm:col-span-2" />
+    </>
+  );
+}
+
 type Val = string | number | null | undefined;
 export type EditablePerson = {
   id: string; status: "active" | "passive" | "terminated"; first_name: string; last_name: string;
   title: Val; service_line: Val; organization_id: Val; hire_date: Val; phone: Val; email: Val; national_id: Val; iban: Val;
   birth_date: Val; birth_place: Val; hometown: Val; address: Val; marital_status: Val; height_cm: Val; weight_kg: Val;
   pants_size: Val; shirt_size: Val; coat_size: Val; shoe_size: Val; emergency_phone: Val; emergency_contact_name: Val;
-  meal_card_no: Val; health_report_until: Val; security_card_until: Val;
+  meal_card_no: Val; health_report_until: Val; security_card_until: Val; termination_date: Val; termination_note?: Val;
 };
 
 export function PersonnelEditForm({
@@ -244,6 +258,7 @@ export function PersonnelEditForm({
         pants_size: s(person.pants_size), shirt_size: s(person.shirt_size), coat_size: s(person.coat_size), shoe_size: s(person.shoe_size),
         emergency_phone: s(person.emergency_phone), emergency_contact_name: s(person.emergency_contact_name),
         meal_card_no: s(person.meal_card_no), health_report_until: s(person.health_report_until), security_card_until: s(person.security_card_until),
+        termination_date: s(person.termination_date), termination_note: s(person.termination_note),
       }}
       action={(v) => eylem<ActionState>("personnel.updatePersonnel", v)}
       resetOnSuccess={false}

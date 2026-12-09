@@ -4,12 +4,13 @@
  * `locked`: parola değiştirilene kadar sekmeler gizlenir (yalnızca Hesabım açılır).
  */
 import { useState, type ReactNode } from "react";
-import { Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { LinkPressable } from "./link-pressable";
 import { Link, usePathname, type Href } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ClipboardList, DoorOpen, LogOut, UserRound } from "lucide-react-native";
 import { cikisYap } from "~/lib/cikis";
+import { useKlavyeAcik } from "~/lib/klavye";
 import { cn } from "./cn";
 import { Ikon } from "./icon";
 import { Logo } from "./logo";
@@ -23,6 +24,7 @@ const ACCOUNT = { href: "/hesabim", label: "Hesabım", Icon: UserRound };
 export function PortalShell({ fullName, locked, visitorTab = false, children }: { fullName: string; locked: boolean; visitorTab?: boolean; children: ReactNode }) {
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
+  const klavye = useKlavyeAcik();
   const [busy, setBusy] = useState(false);
   // güvenlik / danışma personeline "Ziyaretçi" sekmesi (ziyaretçi ve kargo defteri)
   const tabs = visitorTab ? [TASKS, VISITORS, ACCOUNT] : [TASKS, ACCOUNT];
@@ -61,7 +63,16 @@ export function PortalShell({ fullName, locked, visitorTab = false, children }: 
         </View>
       </View>
 
-      {web ? main : <ScrollView className="flex-1" contentContainerClassName="grow">{main}</ScrollView>}
+      {web ? (
+        main
+      ) : (
+        // klavye yazılan alanı örtmesin (AppShell ile aynı: iOS içerik kayar, Android alt boşluk)
+        <KeyboardAvoidingView behavior={Platform.OS === "android" ? "padding" : undefined} keyboardVerticalOffset={56 + insets.top} className="flex-1">
+          <ScrollView className="flex-1" contentContainerClassName="grow" keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+            {main}
+          </ScrollView>
+        </KeyboardAvoidingView>
+      )}
 
       {!locked && (
         <View
@@ -71,7 +82,7 @@ export function PortalShell({ fullName, locked, visitorTab = false, children }: 
             "inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95",
             web && "fixed pb-[env(safe-area-inset-bottom)] backdrop-blur",
           )}
-          style={web ? undefined : { paddingBottom: insets.bottom }}
+          style={web ? undefined : { paddingBottom: insets.bottom, display: klavye ? "none" : "flex" }}
         >
           <View
             className={cn("mx-auto w-full max-w-xl", web ? "grid" : "flex-row")}

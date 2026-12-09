@@ -1,5 +1,5 @@
 /**
- * Risk analizi / denetim raporu yükleme formları (eski panel src/components/forms/ops-upload-forms.tsx):
+ * Risk analizi / denetim raporu / acil durum belgesi yükleme formları (eski panel src/components/forms/ops-upload-forms.tsx):
  * proje seçimi, imzalı adrese doğrudan yükleme (prepare → PUT → register), otomatik başlık önizlemesi.
  */
 import { useState } from "react";
@@ -7,7 +7,10 @@ import { Platform, Text, View } from "react-native";
 import { useFormContext, useFormState, useWatch } from "react-hook-form";
 import { CheckCircle2, FileUp, Loader2 } from "lucide-react-native";
 import type { ActionState } from "@/lib/action-types";
-import { EMPTY_FILE, inspectionDocSchema, timesheetDocSchema, type InspectionDocValues, type TimesheetDocValues } from "@/lib/schemas-ops";
+import {
+  EMERGENCY_DOC_TYPES, EMPTY_FILE, emergencyDocSchema, inspectionDocSchema, timesheetDocSchema,
+  type EmergencyDocValues, type InspectionDocValues, type TimesheetDocValues,
+} from "@/lib/schemas-ops";
 import { MONTHS } from "@/lib/format";
 import { CheckboxField, Form, FormGrid, SelectField, SubmitButton, TextField } from "~/components/forms/form";
 import { Ikon } from "~/components/icon";
@@ -220,6 +223,45 @@ export function InspectionUploadForm({ projects }: { projects: Option[] }) {
       </FormGrid>
       <SubmitButton className="self-start">
         <SubmitLabel>Denetimi ekle</SubmitLabel>
+      </SubmitButton>
+    </Form>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Acil durum ve tahliye belgesi (proje + tür + tarih + dosya)          */
+/* ------------------------------------------------------------------ */
+export function EmergencyUploadForm({ projects }: { projects: Option[] }) {
+  const [fileKey, setFileKey] = useState(0);
+  const reset = () => setFileKey((k) => k + 1);
+  const nameOf = new Map(projects.map((p) => [p.value, p.label]));
+
+  return (
+    <Form<EmergencyDocValues>
+      schema={emergencyDocSchema}
+      defaultValues={{ project_id: "", doc_type: "", doc_date: "", customer_visible: true, ...EMPTY_FILE }}
+      action={(v) => eylem<ActionState>("ops-docs.addEmergencyDocument", v)}
+      onSuccess={reset}
+      className="gap-4 p-5"
+    >
+      <FormGrid cols={6}>
+        <OwnerSelect name="project_id" label="Proje adı" options={projects} onReset={reset} className="sm:col-span-2" />
+        <SelectField name="doc_type" label="Belge türü" required className="sm:col-span-2" options={EMERGENCY_DOC_TYPES.map((t) => ({ value: t.value, label: t.label }))} />
+        <TextField name="doc_date" type="date" label="Belge / tatbikat tarihi" required className="sm:col-span-2" />
+        <FileArea key={fileKey} category="acil_durum" accept=".pdf,image/*" hint="Belgeyi seçin (PDF veya görsel — en fazla 50 MB)" />
+        <CheckboxField name="customer_visible" label="Müşteri görebilsin" hint="İşaretliyse müşteri Acil Durum ve Tahliye ekranında bu belgeyi görür (yetkisi varsa)." className="sm:col-span-6" />
+        <TitlePreview
+          build={(v) => {
+            const name = nameOf.get(v.project_id);
+            const type = EMERGENCY_DOC_TYPES.find((t) => t.value === v.doc_type)?.label;
+            if (!name || !type || !/^\d{4}-\d{2}-\d{2}$/.test(v.doc_date ?? "")) return null;
+            const [y, m, d] = v.doc_date.split("-");
+            return `${type} ${d}.${m}.${y} – ${name}`;
+          }}
+        />
+      </FormGrid>
+      <SubmitButton className="self-start">
+        <SubmitLabel>Belgeyi ekle</SubmitLabel>
       </SubmitButton>
     </Form>
   );

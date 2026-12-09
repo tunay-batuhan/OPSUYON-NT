@@ -1,9 +1,12 @@
 # Telefon uygulaması (iOS / Android) durumu
 
-Kapsam: **merkez ve müşteri** hesapları (2026-12-05: önce yalnız merkez; App Store'da "tek şirketin iç uygulaması"
-reddine (3.2) karşı aynı gün müşteri hesapları da açıldı). Personel hesapları web'i (opsuyon.com) kullanır; telefonda
-personel girişi oturumu hemen kapatır ve "Personel hesapları telefon uygulamasında kullanılamaz…" mesajı gösterilir. Telefonda tanıtım sitesi, portal ve `/d/[kod]`
-yoktur; bu adresler giriş ekranına yönlenir.
+Kapsam: **merkez, müşteri ve personel** hesapları. 2026-12-05'te yalnız merkez vardı; aynı gün App Store'un
+"tek şirketin iç uygulaması" reddine (3.2) karşı müşteri hesapları açıldı. 2026-12-08'den (1.1) itibaren personel de
+girer: portal (Görevlerim, Ziyaretçi defteri, Hesabım) telefonda web'dekiyle aynı. Telefonda tanıtım sitesi ve
+`/d/[kod]` (QR okutma sayfası) yoktur; bu adresler giriş ekranına yönlenir.
+
+Hedef (2026-12-08, kullanıcı kararı): web 13f4c59'da dondu; telefon web ile birebir aynı ve hatasız olana kadar yeni
+özellik eklenmez, yalnız hata düzeltilir.
 
 ## Mimari
 
@@ -17,6 +20,12 @@ yoktur; bu adresler giriş ekranına yönlenir.
     (Safari'de çerez olmadığı için doğrudan bağlantı 401 verirdi). `DisLink` `/api/` adreslerinde bunu kullanır.
   - `yazdir` (expo-print), `kopyala` (expo-clipboard). Devriye QR etiketleri A4 yatay basılır (`etiketHtml`).
 - İzin metinleri (kamera, fotoğraflar): `uygulama/app.json` → `expo-image-picker` eklentisi.
+- **`EXPO_PUBLIC_USE_RN_FETCH=1` zorunlu** (`eas.json` ve geliştirme Metro'su). Expo SDK 58 genel `fetch`'i
+  expo/fetch ile değiştirir; onun FormData çevirisi React Native'in `{ uri, name, type }` dosya parçasını tanımaz
+  ("Unsupported FormDataPart implementation") ve telefondaki **bütün dosya yüklemeleri** bozulur. Bayrak RN'nin kendi
+  fetch'ini bırakır; oturum çerezi iOS'ta ve Android'de bununla da çalışır.
+- Menü: `kabuk` verisi `webOnly` menü öğelerini çıkarır; 1.1 ve sonrası `?tam=1` ile ister (`(app)/_layout.tsx`).
+  Böylece mağazadaki eski sürüm, kendisinde olmayan ekranların (Kayıp ve Buluntu, Demirbaş, Acil Durum) menüsünü görmez.
 
 ## Telefona özel düzeltmeler (2026-12-05)
 
@@ -54,6 +63,20 @@ hepsi çalışıyor. Bu turda düzeltilenler:
 | Parola göz simgesi / takvim düğmesi üstte | `form.tsx`: telefonda kutu boyunca uzayan düğme |
 | Paylaşılan dosya adı "1796…-is-sozlesmesi.pdf" | her açılan dosya kendi klasöründe, asıl adıyla |
 | Belge yüklemede kamera yoktu | `dosyaSec` görsel kabul eden her alanda "Fotoğraf çek / Galeriden seç / Dosya seç" sorar |
+
+## 1.1 tur denetimi (2026-12-08)
+
+Yeni ekranlar: Kayıp ve Buluntu (liste, kayıt, fotoğraf, teslim, tutanak PDF), Demirbaş ve Varlık (liste, kayıt,
+zimmet tutanağı), Acil Durum ve Tahliye (belge listesi, belge ekle), personel kartında Ayrılış tarihi/açıklaması.
+
+- iOS (iPhone 17, Expo Go): merkez 75 adres, müşteri 38 adres, personel portalı 4 adres ekran görüntüsüyle tarandı.
+  Beklenen 404'ler: `/devriye/noktalar/yazdir` (proje gerekir), müşteride `/projeler*` (yalnız merkez), `/vardiya`
+  (modül kapalıysa), `/demirbas/ekle` (yönetme yetkisi yoksa). `/bordrolarim` → Görevlerim (personel bordro görmez).
+- Akışlar (iOS): kayıp eşya + galeriden fotoğraf + teslim + tutanak, demirbaş + zimmet, acil durum belgesi yükleme,
+  personel görev kabul, ziyaretçi kaydı.
+- Android (Pixel 7, Expo Go): giriş/oturum (RN fetch), yeni ekranlar, personel kartı, ziyaretçiler, profil.
+- Düzeltilenler: ziyaretçi defterinde "Sakin onayı bekleyen" satırı telefonda alt alta kırılır; Android'de klavye açıkken
+  alt sekme çubuğu gizlenir (`lib/klavye.ts`); personel portalında klavye alanı örtmez (`portal-shell.tsx`).
 
 ## App Store (iOS)
 
@@ -102,7 +125,11 @@ hepsi çalışıyor. Bu turda düzeltilenler:
 
 ## Açık işler
 
-- Son tablo / form düzeltmeleri Android'de doğrulandı; iOS'ta yeniden bakılmalı (iki öykünücü aynı anda açılmaz).
+- Android: odaklanan metin kutusu iç boşluğunu kaybediyor (yazı kenara yapışık; aranabilir seçimde büyütecin üstüne
+  biniyor). 1.0.0'da da var. Kaynağı öykünücüde denenecek (odak stili değişince RN'nin tema dolgusu mu basılıyor?).
+- Android'de fotoğraf yükleme (RN fetch ile) öykünücüde denenmedi; iOS'ta çalışıyor. Release derlemesinde denenecek.
+- Release derlemesi (iOS ve Android) mağazaya göndermeden önce denenecek.
 - Gerçek cihazda: kamera ile çekip yükleme, yazdırma kâğıt boyu (Android önizlemesi Letter ile açılıyor, A4 seçilmeli).
+- Mağaza notları: inceleme notu ve tanıtım metni personel hesaplarını da anmalı.
 - Sayfa değişince listenin başına kaydırma (`capaya`, teklif adımları) telefonda yok; küçük kolaylık.
 - Eğitimler listesinde pasif hizmet kolu ham kodla görünüyor ("kurumsal_tedarik"); web'de de aynı (veri).

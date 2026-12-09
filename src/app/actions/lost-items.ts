@@ -32,8 +32,9 @@ function refresh(id?: string) {
 export async function prepareLostPhoto(input: { projectId: string; fileName: string; size: number; type: string }) {
   const user = await getCurrentUser();
   if (!(await canOnProject(user, input.projectId, PERM, MODULE))) return { error: "Bu projede kayıt girme yetkiniz yok." };
-  if (!/^image\/(jpeg|png|webp|heic|heif)$/.test(input.type)) return { error: "Yalnız fotoğraf yüklenebilir (JPG, PNG, WEBP, HEIC)." };
-  if (!(input.size > 0 && input.size <= PHOTO_MAX)) return { error: "Fotoğraf 15 MB'tan büyük olamaz." };
+  if (!/^image\/(jpe?g|png|webp|heic|heif)$/.test(input.type)) return { error: "Yalnız fotoğraf yüklenebilir (JPG, PNG, WEBP, HEIC)." };
+  // telefonda boyut bilinmeyebilir (0); kova sınırı yine geçerli
+  if (!(input.size >= 0 && input.size <= PHOTO_MAX)) return { error: "Fotoğraf 15 MB'tan büyük olamaz." };
   const dot = input.fileName.lastIndexOf(".");
   const ext = dot > 0 ? slugify(input.fileName.slice(dot + 1)).slice(0, 5) : "jpg";
   const path = `${input.projectId}/${LOST_FOLDER}/${randomUUID()}.${ext || "jpg"}`;

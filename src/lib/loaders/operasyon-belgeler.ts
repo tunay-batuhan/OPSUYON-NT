@@ -240,7 +240,7 @@ export async function loadRiskEkle() {
 export type RiskEkleData = Awaited<ReturnType<typeof loadRiskEkle>>;
 
 /* ------------------------------------------------------------------ */
-/* Acil Durum ve Tahliye (yalnız web)                                  */
+/* Acil Durum ve Tahliye                                               */
 /* ------------------------------------------------------------------ */
 /** Acil Durum ve Tahliye bölümü: açıklama (müşteri / merkez) ve sekmeler. */
 export async function loadAcilDurumKabuk() {
@@ -284,4 +284,11 @@ export const LOADERS: Record<string, Loader> = {
   "risk-analizi-kabuk": () => loadRiskAnaliziKabuk(),
   "risk-analizi": (ctx) => loadRiskAnalizi(ctx),
   "risk-analizi/ekle": () => loadRiskEkle(),
+  "acil-durum-kabuk": () => loadAcilDurumKabuk(),
+  "acil-durum": (ctx) => loadAcilDurum(ctx),
+  "acil-durum/ekle": () => loadAcilDurumEkle(),
 };
+
+export type AcilDurumKabukData = Awaited<ReturnType<typeof loadAcilDurumKabuk>>;
+export type AcilDurumData = Awaited<ReturnType<typeof loadAcilDurum>>;
+export type AcilDurumEkleData = Awaited<ReturnType<typeof loadAcilDurumEkle>>;

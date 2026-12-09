@@ -1,26 +1,21 @@
-import { useEffect } from "react";
 import { Slot } from "expo-router";
-import { Platform, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { AppShell, type AppShellProps } from "~/components/app-shell";
 import { Notice } from "~/components/ui";
 import { useVeri } from "~/lib/use-veri";
-import { cikisYap } from "~/lib/cikis";
 
 /** Kabuk verisi: GET /api/v1/veri/kabuk (src/lib/loaders/kabuk.ts, eski panel src/app/(app)/layout.tsx ile aynı loader). */
 type ShellData = Omit<AppShellProps, "children">;
+
+/** Menüde bütün ekranlar (sunucu, bu parametre olmadan 1.1 öncesi sürümlerde olmayan ekranları çıkarır). */
+const TAM = { tam: "1" };
 
 /**
  * Panel kabuğu (merkez / müşteri). Personel hesabı loader'da /gorevlerim'e, oturumsuz istek "/"ya yönlendirilir.
  * Kabuk gezinmede yeniden yüklenmez (eski paneldeki layout gibi); sayaçlar kabuk içinde canlı yoklanır.
  */
 export default function AppLayout() {
-  const { data, error } = useVeri<ShellData>("kabuk");
-  // Telefon uygulaması merkez ve müşteri hesapları içindir: açık kalmış bir personel oturumu kapatılır (giriş ekranına)
-  const yasak = Platform.OS !== "web" && data !== undefined && data !== null && (data.kind as string) === "personnel";
-  useEffect(() => {
-    if (yasak) void cikisYap();
-  }, [yasak]);
-  if (yasak) return <View role="status" aria-busy aria-label="Yükleniyor" className="min-h-screen flex-1 bg-bg" />;
+  const { data, error } = useVeri<ShellData>("kabuk", TAM);
   if (error) {
     return (
       <View className="flex-1 bg-bg p-6">

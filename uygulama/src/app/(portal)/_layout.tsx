@@ -4,7 +4,6 @@ import { PortalShell } from "~/components/portal-shell";
 import { KabukYenileSaglayici } from "~/components/portal/kabuk-yenile";
 import { Notice } from "~/components/ui";
 import { useVeri } from "~/lib/use-veri";
-import { TelefonaGiris, telefon } from "~/components/telefon-yonlendir";
 
 /** GET /api/v1/veri/portal-kabuk (src/lib/loaders/portal.ts → loadPortalShell, eski panel (portal)/layout.tsx ile aynı). */
 type PortalShellData = { fullName: string; locked: boolean; visitorTab: boolean };
@@ -14,11 +13,6 @@ type PortalShellData = { fullName: string; locked: boolean; visitorTab: boolean 
  * oturumsuz istek "/"ya yönlendirilir.
  */
 export default function PortalLayout() {
-  if (telefon) return <TelefonaGiris />;
-  return <PortalWeb />;
-}
-
-function PortalWeb() {
   const { data, error, reload } = useVeri<PortalShellData>("portal-kabuk");
   if (error) {
     return (

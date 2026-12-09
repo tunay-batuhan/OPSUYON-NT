@@ -7,7 +7,8 @@
     "production": {
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://opsuyon.com"
+        "EXPO_PUBLIC_API_URL": "https://opsuyon.com",
+        "EXPO_PUBLIC_USE_RN_FETCH": "1"
       }
     }
   },

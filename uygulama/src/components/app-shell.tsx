@@ -15,6 +15,7 @@ import { Link, router, usePathname, type Href } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Bell, Home, LogOut, Menu, MessageSquare, Search, UserRound, X } from "lucide-react-native";
 import { cikisYap } from "~/lib/cikis";
+import { useKlavyeAcik } from "~/lib/klavye";
 import { Assistant } from "./assistant";
 import { cn } from "./cn";
 import { DocViewerHost, DocViewerProvider } from "./doc-viewer";
@@ -121,6 +122,7 @@ export function AppShell({ items, user, home, kind, notifications, unreadMessage
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
+  const klavye = useKlavyeAcik();
   // Zil sayısı canlı: kabuk gezinmede yeniden yüklenmez, sayılar yoklanarak tazelenir (notification-bell.tsx)
   const live = useLiveNotifications(notifications, unreadMessages, pathname, !gizli);
 
@@ -285,7 +287,8 @@ export function AppShell({ items, user, home, kind, notifications, unreadMessage
           "inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 lg:hidden",
           web ? "fixed grid grid-cols-3 pb-[env(safe-area-inset-bottom)] backdrop-blur" : "flex-row",
         )}
-        style={web ? undefined : { paddingBottom: insets.bottom }}
+        // Android: klavye açıkken gizli (yoksa klavyenin üstüne çıkıp yazılan alanı örter)
+        style={web ? undefined : { paddingBottom: insets.bottom, display: klavye ? "none" : "flex" }}
       >
         {tabs.map(({ href, label, Icon, badge, pop, ring }) => {
           const active = pathname === href || pathname.startsWith(href + "/");

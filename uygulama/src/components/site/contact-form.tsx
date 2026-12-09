@@ -6,6 +6,7 @@
  */
 import { useEffect, useId, useRef, useState, type ComponentRef } from "react";
 import { Platform, Pressable, Text, TextInput, View, type TextInputProps } from "react-native";
+import { router } from "expo-router";
 import { AlertCircle, CheckCircle2, ChevronDown, Loader2, Send } from "lucide-react-native";
 import {
   CONTACT_LIMITS, CONTACT_TOPICS, contactFieldErrors, type ContactState, type ContactValues,
@@ -113,7 +114,14 @@ export function ContactForm({ defaultTopic }: { defaultTopic?: string }) {
           Teşekkür ederiz. Talebinizi inceleyip verdiğiniz iletişim bilgileri üzerinden en kısa sürede size dönüş yapacağız.
         </Text>
         <View className="mt-5 flex flex-row flex-wrap gap-3">
-          <DisLink href="/" className={btn("secondary", "md")} textClassName={btnText("secondary", "md")}>Ana sayfaya dönün</DisLink>
+          {web ? (
+            <DisLink href="/" className={btn("secondary", "md")} textClassName={btnText("secondary", "md")}>Ana sayfaya dönün</DisLink>
+          ) : (
+            // telefonda site yok: form giriş ekranındaki "Hesap talep edin"den açılır
+            <Pressable role="button" onPress={() => router.replace("/giris")} className={btn("secondary", "md")}>
+              <Text className={btnText("secondary", "md")}>Giriş ekranına dönün</Text>
+            </Pressable>
+          )}
           <Pressable
             role="button"
             onPress={() => {

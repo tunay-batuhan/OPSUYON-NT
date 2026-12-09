@@ -63,7 +63,7 @@ export type NavItem = {
   children?: NavChild[];
   /** Etiketin yanında küçük rozet (örn. "Demo": henüz onaylanmamış bölüm). */
   badge?: string;
-  /** Yalnız web panelinde: telefon uygulamasının menüsüne gönderilmez (ekranı telefonda yok). */
+  /** Telefon uygulamasının 1.1 öncesi sürümlerinde ekranı yok: o sürümlerin menüsüne gönderilmez (bkz. loaders/index.ts kabuk). */
   webOnly?: boolean;
 };
 

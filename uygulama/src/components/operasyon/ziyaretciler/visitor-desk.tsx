@@ -432,7 +432,7 @@ function InsideRow({ l, i, onRefresh }: { l: VisitorLog; i: number; onRefresh: (
   const { pending, result, run } = useRun(onRefresh);
   return (
     <View role="listitem" className={cn("flex flex-row flex-wrap items-center gap-3 px-4 py-3", li(i))}>
-      <View className="min-w-0 flex-1">
+      <View className="min-w-[180px] flex-1">
         <Text className="text-base font-semibold text-fg">{l.full_name}</Text>
         <View className="flex flex-row flex-wrap items-center">
           <Text className="text-sm text-muted">{l.destination} · giriş {hhmm(l.entered_at)}</Text>
@@ -457,7 +457,7 @@ function PendingRow({ l, i, onRefresh }: { l: VisitorLog; i: number; onRefresh: 
   const { pending, result, run } = useRun(onRefresh);
   return (
     <View role="listitem" className={cn("flex flex-row flex-wrap items-center gap-3 px-4 py-3", li(i))}>
-      <View className="min-w-0 flex-1">
+      <View className="min-w-[180px] flex-1">
         <Text className="text-base font-semibold text-fg">{l.full_name}</Text>
         <View className="flex flex-row flex-wrap items-center">
           <Text className="text-sm text-muted">{l.destination} · {hhmm(l.entered_at)}</Text>
@@ -492,7 +492,7 @@ function CargoRow({ l, i, onRefresh }: { l: VisitorLog; i: number; onRefresh: ()
   return (
     <View role="listitem" className={cn("px-4 py-3", li(i))}>
       <View className="flex flex-row flex-wrap items-center gap-3">
-        <View className="min-w-0 flex-1">
+        <View className="min-w-[180px] flex-1">
           <Text className="text-base font-semibold text-fg">{l.destination}</Text>
           <Text className="text-sm text-muted">{l.courier} · {l.package_count} paket · {hhmm(l.entered_at)}</Text>
         </View>

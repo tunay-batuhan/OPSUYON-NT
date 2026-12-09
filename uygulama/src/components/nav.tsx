@@ -8,8 +8,8 @@ import { Link, usePathname, type Href } from "expo-router";
 import { Platform, Pressable, Text, View } from "react-native";
 import { LinkPressable } from "./link-pressable";
 import {
-  Banknote, BarChart3, Bell, BookOpen, Building2, Calculator, DoorOpen, CalendarClock, CalendarOff, CalendarCheck, ChevronDown, ClipboardCheck, ClipboardList,
-  FileSignature, FileStack, FolderKanban, Gavel, GraduationCap, History, Home, Inbox, MessageSquare, Receipt, Route, ShieldAlert, SlidersHorizontal, UserCog, UserRound, Users,
+  Armchair, Banknote, BarChart3, Bell, BookOpen, Building2, Calculator, DoorOpen, CalendarClock, CalendarOff, CalendarCheck, ChevronDown, ClipboardCheck, ClipboardList,
+  FileSignature, FileStack, FolderKanban, Gavel, GraduationCap, History, Home, Inbox, MessageSquare, PackageSearch, Receipt, Route, ShieldAlert, Siren, SlidersHorizontal, UserCog, UserRound, Users,
   type LucideIcon,
 } from "lucide-react-native";
 import { cn } from "./cn";
@@ -45,6 +45,9 @@ export const navIcons: Record<string, LucideIcon> = {
   tasks: ClipboardList,
   visitors: DoorOpen,
   offers: Calculator,
+  lostfound: PackageSearch,
+  assets: Armchair,
+  emergency: Siren,
 };
 
 export type NavChild = { href: string; label: string; exact?: boolean };

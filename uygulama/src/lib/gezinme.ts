@@ -6,13 +6,14 @@ import { Platform } from "react-native";
 import { router } from "expo-router";
 
 /** Yeni panelin sunduğu adresler (tests-e2e/scripts/yeni-sunucu.mjs ile aynı liste). */
-export const PANEL = /^\/(giris|panel|merkez|projeler|mesajlar|personel|puantaj|vardiya|izinler|sozlesmeler|bordrolar|faturalar|cari-hesap|bildirimler|profil|ara|is-planlama|teklifler|gorevlerim|bordrolarim|hesabim|ziyaretciler|ziyaretci-defteri|devriye|egitimler|savunmalar|formlar|denetimler|risk-analizi)(\/|$)/;
+export const PANEL = /^\/(giris|panel|merkez|projeler|mesajlar|personel|puantaj|vardiya|izinler|sozlesmeler|bordrolar|faturalar|cari-hesap|bildirimler|profil|ara|is-planlama|teklifler|gorevlerim|bordrolarim|hesabim|ziyaretciler|ziyaretci-defteri|devriye|egitimler|savunmalar|formlar|denetimler|risk-analizi|acil-durum|kayip-buluntu|demirbas)(\/|$)/;
 
 /**
- * Telefon uygulaması yalnız merkez kullanıcıları içindir (2026-12-05 kararı). Tanıtım sitesi, QR devriye sayfası ve
- * personel portalı telefonda yoktur: bu adreslere (ör. oturumsuz isteğin "/" yönlendirmesi) giriş ekranı açılır.
+ * Telefonda olmayan adresler: tanıtım sitesi ve QR devriye sayfası (/d/<kod>; QR'ı telefonun kamerası tarayıcıda
+ * açar). Bu adreslere (ör. oturumsuz isteğin "/" yönlendirmesi) giriş ekranı açılır. Personel portalı 1.1'den beri
+ * telefonda var (2026-12-08 kararı: web ile telefon aynı).
  */
-export const TELEFON_DISI = /^\/(gorevlerim|bordrolarim|hesabim|ziyaretci-defteri|d)(\/|$)/;
+export const TELEFON_DISI = /^\/d(\/|$)/;
 
 export function git(yol: string, { replace = true }: { replace?: boolean } = {}) {
   const pathname = yol.split(/[?#]/)[0];

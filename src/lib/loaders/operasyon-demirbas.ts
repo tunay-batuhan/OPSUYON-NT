@@ -11,7 +11,7 @@ import type { Loader } from "./types";
 import { spRecord } from "./projeler-ortak";
 
 /*
- * Demirbaş ve Varlık (yalnız web panelinde; telefon uygulamasında ekranı yok, bu yüzden /api/v1/veri'ye eklenmedi).
+ * Demirbaş ve Varlık: web paneli ve telefon uygulaması aynı loader'ları kullanır (/api/v1/veri/demirbas…).
  */
 type Ctx = Parameters<Loader>[0];
 const PERM = "assets.manage";
@@ -64,3 +64,16 @@ export async function loadDemirbas(id: string) {
   const manage = opts.projects.some((p) => p.value === asset.project_id);
   return { asset, manage, ...opts, today: isoDayInTurkey() };
 }
+
+export type DemirbasKabukData = Awaited<ReturnType<typeof loadDemirbasKabuk>>;
+export type DemirbaslarData = Awaited<ReturnType<typeof loadDemirbaslar>>;
+export type DemirbasEkleData = Awaited<ReturnType<typeof loadDemirbasEkle>>;
+export type DemirbasData = Awaited<ReturnType<typeof loadDemirbas>>;
+
+/** operasyon › demirbaş loader'ları (operasyon.ts birleştirir). */
+export const LOADERS: Record<string, Loader> = {
+  "demirbas-kabuk": () => loadDemirbasKabuk(),
+  demirbas: (ctx) => loadDemirbaslar(ctx),
+  "demirbas/ekle": () => loadDemirbasEkle(),
+  "demirbas/:id": ({ params }) => loadDemirbas(params[0] ?? ""),
+};

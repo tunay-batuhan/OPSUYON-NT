@@ -5,8 +5,10 @@ import * as documents from "@/app/actions/documents";
 import * as expiryAlerts from "@/app/actions/expiry-alerts";
 import * as firmLedger from "@/app/actions/firm-ledger";
 import * as forms from "@/app/actions/forms";
+import * as assets from "@/app/actions/assets";
 import * as leaves from "@/app/actions/leaves";
 import * as ledger from "@/app/actions/ledger";
+import * as lostItems from "@/app/actions/lost-items";
 import * as messages from "@/app/actions/messages";
 import * as modules from "@/app/actions/modules";
 import * as offers from "@/app/actions/offers";
@@ -39,8 +41,10 @@ const MODULES: Record<string, Record<string, unknown>> = {
   "expiry-alerts": expiryAlerts,
   "firm-ledger": firmLedger,
   "forms": forms,
+  "assets": assets,
   "leaves": leaves,
   "ledger": ledger,
+  "lost-items": lostItems,
   "messages": messages,
   "modules": modules,
   "offers": offers,

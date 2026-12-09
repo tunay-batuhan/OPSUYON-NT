@@ -6,6 +6,7 @@
  */
 import type { ReactNode } from "react";
 import { Linking, Platform, Text, View, type Role } from "react-native";
+import { apiUrl } from "~/lib/api";
 import { cn } from "../cn";
 import { Cell, HeaderCell, Row, Table, TableBody, TableHead } from "../table";
 
@@ -95,7 +96,7 @@ export function Code({ children }: { children: ReactNode }) {
 export function A({ href, children, className, target }: { href: string; children: ReactNode; className?: string; target?: "_blank" }) {
   const link = web
     ? ({ href, hrefAttrs: target ? { target, rel: "noopener" } : undefined } as object)
-    : { onPress: () => void Linking.openURL(href) };
+    : { onPress: () => void Linking.openURL(href.startsWith("/") ? apiUrl(href) : href) }; // telefonda göreli adres sitede açılır
   return (
     <Text role="link" className={className ?? "text-brand-hover underline underline-offset-2 hover:text-navy"} {...link}>
       {children}

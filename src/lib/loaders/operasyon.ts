@@ -9,6 +9,8 @@ import { LOADERS as mesajlar } from "./operasyon-mesajlar";
 import { LOADERS as vardiya } from "./operasyon-vardiya";
 import { LOADERS as ziyaretciler } from "./operasyon-ziyaretciler";
 import { LOADERS as belgeler } from "./operasyon-belgeler";
+import { LOADERS as kayip } from "./operasyon-kayip";
+import { LOADERS as demirbas } from "./operasyon-demirbas";
 
 /*
  * Operasyon ekranları (devriye, izinler, risk analizi, mesajlar, iş planlama, formlar, eğitimler, denetimler,
@@ -27,4 +29,6 @@ export const LOADERS: Record<string, Loader> = {
   ...vardiya,
   ...ziyaretciler,
   ...belgeler,
+  ...kayip,
+  ...demirbas,
 };

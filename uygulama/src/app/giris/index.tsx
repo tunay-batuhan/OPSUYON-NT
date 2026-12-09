@@ -6,8 +6,8 @@
  * Başarılı girişte action'ın yönlendirdiği adrese uygulama içinde gidilir (eski: server action redirect = push).
  */
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
-import { useLocalSearchParams } from "expo-router";
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View, type Role } from "react-native";
+import { Link, useLocalSearchParams } from "expo-router";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View, type Role } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ArrowRight, CalendarCheck, FolderOpen, LockKeyhole, QrCode, ShieldCheck, UserRound, Users } from "lucide-react-native";
 import { BRAND_SLOGAN } from "@/lib/brand";
@@ -40,22 +40,11 @@ const inside = [
   { icon: QrCode, title: "QR devriye raporları", text: "Tur kayıtları, atlanan noktalar, PDF rapor" },
 ];
 
-/** Telefon uygulaması merkez ve müşteri hesapları içindir; personel hesapları web'i (portal) kullanır. */
-export const TELEFON_PERSONEL_YOK = "Personel hesapları telefon uygulamasında kullanılamaz. Lütfen opsuyon.com üzerinden giriş yapın.";
-
-/** Personel portalının adresleri (giriş sonrası personel bunlardan birine yönlenir). */
-const PERSONEL_YOLU = /^\/(gorevlerim|hesabim)(\/|\?|$)/;
-
 async function login(values: LoginValues): Promise<ActionState> {
   try {
     return await eylem<ActionState>("auth.loginAction", values);
   } catch (e) {
     if (e instanceof Yonlendirme) {
-      if (!web && PERSONEL_YOLU.test(e.yol)) {
-        // personel: oturum hemen kapatılır, giriş ekranında kalınır
-        await eylem("auth.logoutAction").catch(() => undefined);
-        return { error: TELEFON_PERSONEL_YOK };
-      }
       git(e.yol, { replace: !web });
       return null;
     }
@@ -75,7 +64,7 @@ function LoginForm() {
 
 /**
  * Telefon uygulamasının giriş ekranı: tanıtım sitesinin üst çubuğu / alt bilgisi yok (telefonda site yok). Aynı form
- * ve aynı server action; uygulama merkez ve müşteri hesapları içindir (login() personel hesaplarını geri çevirir).
+ * ve aynı server action; merkez, müşteri ve personel hesapları (giriş sonrası her biri kendi ana sayfasına).
  */
 function TelefonGiris() {
   const insets = useSafeAreaInsets();
@@ -99,7 +88,16 @@ function TelefonGiris() {
           <Text className="mt-1.5 text-sm text-muted">Kullanıcı adınız ve parolanızla giriş yapın.</Text>
           <LoginForm />
         </View>
-        <Text className="mt-6 text-center text-xs text-muted">Hesaplar OPSUYON tarafından açılır; hesabınız yoksa yöneticinize başvurun. Personel hesapları opsuyon.com üzerinden giriş yapar.</Text>
+        <View className="mt-6 items-center">
+          <Text className="text-center text-sm text-muted">Hesabınız yok mu?</Text>
+          <Link href="/giris/hesap-talebi" asChild>
+            <Pressable role="link" className="mt-1 flex-row items-center gap-1.5 px-3 py-2">
+              <Text className="text-sm font-semibold text-brand-hover">Hesap talep edin</Text>
+              <Ikon icon={ArrowRight} className="size-4 text-brand-hover" />
+            </Pressable>
+          </Link>
+          <Text className="mt-1 text-center text-xs text-muted">Personel hesapları çalıştığınız kurum tarafından açılır.</Text>
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );

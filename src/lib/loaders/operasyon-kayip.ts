@@ -11,7 +11,7 @@ import type { Loader } from "./types";
 import { spRecord } from "./projeler-ortak";
 
 /*
- * Kayıp ve Buluntu (yalnız web panelinde; telefon uygulamasında ekranı yok, bu yüzden /api/v1/veri'ye eklenmedi).
+ * Kayıp ve Buluntu: web paneli ve telefon uygulaması aynı loader'ları kullanır (/api/v1/veri/kayip-buluntu…).
  */
 type Ctx = Parameters<Loader>[0];
 const PERM = "lostfound.manage";
@@ -66,3 +66,16 @@ export async function loadKayipKayit(id: string) {
     me: user.full_name,
   };
 }
+
+export type KayipKabukData = Awaited<ReturnType<typeof loadKayipKabuk>>;
+export type KayipBuluntuData = Awaited<ReturnType<typeof loadKayipBuluntu>>;
+export type KayipEkleData = Awaited<ReturnType<typeof loadKayipEkle>>;
+export type KayipKayitData = Awaited<ReturnType<typeof loadKayipKayit>>;
+
+/** operasyon › kayıp ve buluntu loader'ları (operasyon.ts birleştirir). */
+export const LOADERS: Record<string, Loader> = {
+  "kayip-buluntu-kabuk": () => loadKayipKabuk(),
+  "kayip-buluntu": (ctx) => loadKayipBuluntu(ctx),
+  "kayip-buluntu/ekle": () => loadKayipEkle(),
+  "kayip-buluntu/:id": ({ params }) => loadKayipKayit(params[0] ?? ""),
+};
