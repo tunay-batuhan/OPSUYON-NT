@@ -4,6 +4,7 @@ import { ChevronDown, FilePlus2 } from "lucide-react";
 import { Card, CardHeader, EmptyState, btn, cn } from "@/components/ui";
 import { FilterBar } from "@/components/filter-bar";
 import { DownloadLink } from "@/components/doc-ui";
+import { DeleteDocButton } from "@/components/delete-doc-button";
 import { loadPersonelEvraklar } from "@/lib/loaders/merkez";
 import { toSearchParams } from "@/lib/loaders/types";
 
@@ -15,7 +16,7 @@ export const metadata: Metadata = { title: "Personel evrakları" };
  */
 export default async function PersonnelDocsPage({ params, searchParams }: PageProps<"/merkez/personel/[id]/evraklar">) {
   const { id } = await params;
-  const { path, uploadHref, visibleCount, fields, searching, groups } = await loadPersonelEvraklar({
+  const { path, uploadHref, canDelete, visibleCount, fields, searching, groups } = await loadPersonelEvraklar({
     params: [id],
     searchParams: toSearchParams(await searchParams),
   });
@@ -59,7 +60,10 @@ export default async function PersonnelDocsPage({ params, searchParams }: PagePr
                           <span className="block font-medium">{d.title}</span>
                           <span className="block text-xs text-muted">{d.meta}</span>
                         </span>
-                        <DownloadLink id={d.id} title={d.title} />
+                        <span className="flex items-center gap-2">
+                          <DownloadLink id={d.id} title={d.title} />
+                          {canDelete && <DeleteDocButton id={d.id} title={d.title} back={path} />}
+                        </span>
                       </li>
                     ))}
                   </ul>

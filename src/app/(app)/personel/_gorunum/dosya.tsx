@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Card, CardHeader, EmptyState, PageHeader, Table, cn, td, tdNum } from "@/components/ui";
 import { FilterBar } from "@/components/filter-bar";
 import { DownloadLink } from "@/components/doc-ui";
+import { DeleteDocButton } from "@/components/delete-doc-button";
 import { Pagination } from "@/components/pagination";
 import { formatDate } from "@/lib/format";
 import type { FileLeaf, PersonnelFileDetailData, PersonnelFileListData } from "@/lib/loaders/personel-dosya";
@@ -95,7 +96,10 @@ export function PersonnelFileDetailView({ data, actions }: { data: PersonnelFile
                   <p className="text-xs text-muted">{d.file_name}</p>
                 </td>
                 <td className={td}>{formatDate(d.created_at)}</td>
-                <td className={cn(td, "whitespace-nowrap text-right")}><DownloadLink id={d.id} title={d.title} /></td>
+                <td className={cn(td, "whitespace-nowrap text-right")}>
+                  <DownloadLink id={d.id} title={d.title} />
+                  {data.canDelete && <DeleteDocButton id={d.id} title={d.title} back={data.path} className="ml-2" />}
+                </td>
               </tr>
             ))}
           </Table>
@@ -127,7 +131,10 @@ export function PersonnelFileDetailView({ data, actions }: { data: PersonnelFile
             <p className="font-medium">{d.title}</p>
             <p className="text-xs text-muted">{d.file_name} · {formatDate(d.created_at)}</p>
           </td>
-          <td className={cn(td, "whitespace-nowrap text-right")}><DownloadLink id={d.id} title={d.title} /></td>
+          <td className={cn(td, "whitespace-nowrap text-right")}>
+            <DownloadLink id={d.id} title={d.title} />
+            {data.canDelete && <DeleteDocButton id={d.id} title={d.title} back={data.path} className="ml-2" />}
+          </td>
         </tr>
       ));
     };

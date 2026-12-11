@@ -9,6 +9,7 @@ import { FilterBar } from "~/components/filter-bar";
 import { Ikon } from "~/components/icon";
 import { Card, CardHeader, EmptyState, btn, btnText, cn } from "~/components/ui";
 import { DownloadLink } from "~/components/projeler/belge-ui";
+import { DeleteDocButton } from "~/components/operasyon/ortak";
 import { Acilir, Ekran, Lnk, useArama, useBaslik, useMerkezVeri, useParca } from "~/components/merkez/ortak";
 
 export default function PersonnelDocsPage() {
@@ -17,7 +18,7 @@ export default function PersonnelDocsPage() {
   const v = useMerkezVeri<PersonelEvraklar>(`merkez/personel/${id}/evraklar`, useArama());
   return (
     <Ekran v={v}>
-      {({ path, uploadHref, visibleCount, fields, searching, groups }) => (
+      {({ path, uploadHref, canDelete, visibleCount, fields, searching, groups }) => (
         <Card id="evraklar">
           <CardHeader
             title="Evraklar"
@@ -70,7 +71,10 @@ export default function PersonnelDocsPage() {
                                 <Text className="block font-medium text-fg">{d.title}</Text>
                                 <Text className="block text-xs text-muted">{d.meta}</Text>
                               </View>
-                              <DownloadLink id={d.id} title={d.title} />
+                              <View className="flex flex-row items-center gap-2">
+                                <DownloadLink id={d.id} title={d.title} />
+                                {canDelete && <DeleteDocButton id={d.id} title={d.title} back={path} onDone={() => void v.reload()} />}
+                              </View>
                             </View>
                           ))}
                         </View>

@@ -100,6 +100,15 @@ export async function assertStaff(permission: string): Promise<CurrentUser> {
   return user;
 }
 
+/**
+ * Belge silme yetkisi: belge yöneten (documents.manage) merkez kullanıcısı. Sunucudaki deleteDocument de aynı
+ * kuralla (assertStaff) denetler; listelerdeki "Sil" düğmesi bununla gösterilir.
+ */
+export async function canDeleteDocuments(): Promise<boolean> {
+  const user = await getCurrentUser();
+  return Boolean(user && user.kind === "staff" && hasPermission(user, "documents.manage"));
+}
+
 export const isSuperAdmin = (user: Pick<CurrentUser, "kind" | "roleCode"> | null | undefined) =>
   Boolean(user && user.kind === "staff" && user.roleCode === "super_admin");
 

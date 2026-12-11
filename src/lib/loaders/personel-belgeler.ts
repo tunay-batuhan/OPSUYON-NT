@@ -1,5 +1,6 @@
 import "server-only";
 import type { FilterField } from "@/components/filter-bar";
+import { canDeleteDocuments } from "@/lib/auth";
 import { getHatOptions, str1 } from "@/lib/lookups";
 import { createClient } from "@/lib/supabase/server";
 import { pageCount, pagingFrom } from "@/lib/paging";
@@ -102,6 +103,8 @@ export async function loadPersonnelDocs({
     total: list.length,
     ad,
     leave,
+    /** "Sil" düğmesi: belge yöneten merkez kullanıcısı */
+    canDelete: await canDeleteDocuments(),
     people: shown.map((p) => ({
       id: p.id,
       full_name: p.full_name,

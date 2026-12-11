@@ -230,9 +230,11 @@ export function PdfIcon({ id, title }: { id: string; title: string }) {
  * sonra `onDone` (ekranın reload'u).
  */
 export function DeleteDocButton({
-  id, title, back, className, ad = "documents.deleteDocument", confirm, extra, onDone,
+  id, title, back, className, ad = "documents.deleteDocument", confirm, extra, onDone, compact = false,
 }: {
   id: string; title: string; back: string; className?: string;
+  /** Dar tablo hücresi için yalnız çöp kutusu simgesi */
+  compact?: boolean;
   /** eylem adı ("<dosya>.<fonksiyon>") */
   ad?: string;
   confirm?: Partial<ConfirmText>;
@@ -261,10 +263,14 @@ export function DeleteDocButton({
           role="button"
           disabled={busy}
           aria-label={`${title} — sil`}
-          className="inline-flex flex-row items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-sm font-medium text-danger hover:bg-danger-soft disabled:opacity-60"
+          className={
+            compact
+              ? "inline-flex flex-row items-center rounded-lg p-1.5 hover:bg-danger-soft disabled:opacity-60"
+              : "inline-flex flex-row items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-sm font-medium text-danger hover:bg-danger-soft disabled:opacity-60"
+          }
         >
-          <Ikon icon={busy ? Loader2 : Trash2} className={cn("size-4 text-danger", busy && "animate-spin")} />
-          <Text className="text-sm font-medium text-danger">Sil</Text>
+          <Ikon icon={busy ? Loader2 : Trash2} className={cn("size-4", compact ? "text-muted" : "text-danger", busy && "animate-spin")} />
+          {!compact && <Text className="text-sm font-medium text-danger">Sil</Text>}
         </Pressable>
       </ConfirmDialog>
     </View>

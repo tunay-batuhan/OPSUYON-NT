@@ -19,6 +19,7 @@ export default function Page() {
           mode="expand"
           headless
           searchParams={sp}
+          onChanged={() => void v.reload()}
         />
       )}
     </Ekran>

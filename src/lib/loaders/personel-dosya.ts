@@ -2,6 +2,7 @@ import "server-only";
 import { notFound, redirect } from "next/navigation";
 import type { FilterField } from "@/components/filter-bar";
 import { allowedCodes, nameRegex, type FileScreen } from "@/components/personnel-file";
+import { canDeleteDocuments } from "@/lib/auth";
 import { getHatOptions, isUuid, str1 } from "@/lib/lookups";
 import { createClient } from "@/lib/supabase/server";
 import { pageHref, pagingFrom } from "@/lib/paging";
@@ -137,9 +138,10 @@ export async function loadPersonnelFileDetail(screen: FileScreen, id: string, se
   const sub = [person.title, lineOf(project?.service_line ?? person.service_line, lineNames), project?.name].filter(Boolean).join(" · ");
 
   const codes = screen.mode === "checklist" ? sectionCodes(FILE_SECTIONS) : [screen.category];
-  const [{ data: docRows }, allowed] = await Promise.all([
+  const [{ data: docRows }, allowed, canDelete] = await Promise.all([
     supabase.from("documents").select("id, title, file_name, created_at, category_code").eq("personnel_id", person.id).in("category_code", codes).order("created_at", { ascending: false }).limit(500),
     screen.mode === "checklist" ? allowedCodes(codes) : Promise.resolve(null),
+    canDeleteDocuments(),
   ]);
   const byCat = new Map<string, FileDoc[]>();
   for (const d of (docRows ?? []) as FileDoc[]) byCat.set(d.category_code, [...(byCat.get(d.category_code) ?? []), d]);
@@ -149,6 +151,10 @@ export async function loadPersonnelFileDetail(screen: FileScreen, id: string, se
     listHref: `${screen.path}${listQuery(searchParams)}`,
     person: { id: person.id, full_name: person.full_name },
     sub,
+    /** "Sil" düğmesi: belge yöneten merkez kullanıcısı */
+    canDelete,
+    /** silindikten sonra yenilenecek sayfa */
+    path: `${screen.path}/${person.id}`,
   };
 
   if (screen.mode === "list") {

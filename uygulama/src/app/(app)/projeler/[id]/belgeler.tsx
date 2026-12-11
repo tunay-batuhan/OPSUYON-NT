@@ -4,7 +4,7 @@
  */
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { ArrowRight, Download, Eye, EyeOff, Trash2 } from "lucide-react-native";
+import { ArrowRight, Download, Eye, EyeOff } from "lucide-react-native";
 import type { ProjectDocumentsData } from "@/lib/loaders/projeler";
 import { formatBytes, formatDate, formatPeriod } from "@/lib/format";
 import { DisLink } from "~/components/dis-link";
@@ -16,6 +16,7 @@ import { Cell, Row } from "~/components/table";
 import { Card, CardHeader, EmptyState, Table, cn, td } from "~/components/ui";
 import { UploadForm } from "~/components/projeler/belge-yukle";
 import { GizliAlan } from "~/components/projeler/gizli-alan";
+import { DeleteDocButton } from "~/components/operasyon/ortak";
 import { Bag, Ekran, useAramaParametreleri, useParca, useProjeYenile, useEkranVerisi } from "~/components/projeler/ortak";
 import { eylem, form } from "~/lib/api";
 
@@ -148,15 +149,15 @@ function BelgeSatiri({ d, projectId, manage, onChanged }: { d: DocRow; projectId
           </DisLink>
           <ViewButton src={`/api/documents/${d.id}/view`} title={d.title} downloadHref={`/api/documents/${d.id}`} className="ml-2" />
           {manage && (
-            <Pressable
-              role="button"
-              disabled={busy}
-              aria-label={`${d.title} belgesini sil`}
-              onPress={() => void run("deleteDocument")}
-              className="ml-2 rounded-lg p-1.5 text-muted hover:bg-danger-soft hover:text-danger"
-            >
-              <Ikon icon={Trash2} className="size-4 text-muted" />
-            </Pressable>
+            <DeleteDocButton
+              id={d.id}
+              title={d.title}
+              back={`/projeler/${projectId}/belgeler`}
+              extra={{ project_id: projectId }}
+              onDone={() => void onChanged()}
+              className="ml-2"
+              compact
+            />
           )}
         </View>
       </Cell>

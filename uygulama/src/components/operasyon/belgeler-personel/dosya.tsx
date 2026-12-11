@@ -13,7 +13,7 @@ import { Pagination } from "~/components/pagination";
 import { Cell, Row } from "~/components/table";
 import { Ikon } from "~/components/icon";
 import { Card, CardHeader, EmptyState, PageHeader, Table, cn, td, tdNum } from "~/components/ui";
-import { Bag, DownloadLink, type SP } from "~/components/operasyon/ortak";
+import { Bag, DeleteDocButton, DownloadLink, type SP } from "~/components/operasyon/ortak";
 
 /* Liste: Hizmet + Ad soyad filtresi, aktif personel, 10'ar kayıt */
 export function PersonnelFileListView({
@@ -71,8 +71,21 @@ export function PersonnelFileListView({
 }
 
 /* Detay: seçilen personelin evrakları / eğitimleri (PDF indir + Görüntüle) */
-export function PersonnelFileDetailView({ data, actions }: { data: PersonnelFileDetailData; actions?: ReactNode }) {
+export function PersonnelFileDetailView({
+  data, actions, onChanged,
+}: {
+  data: PersonnelFileDetailData;
+  actions?: ReactNode;
+  /** belge silindikten sonra ekranın verisini yeniler */
+  onChanged?: () => void;
+}) {
   const { screen, listHref, person, sub } = data;
+  const islem = (d: { id: string; title: string }) => (
+    <View className="flex flex-row items-center justify-end gap-2">
+      <DownloadLink id={d.id} title={d.title} />
+      {data.canDelete && <DeleteDocButton id={d.id} title={d.title} back={data.path} onDone={onChanged} />}
+    </View>
+  );
 
   let body: ReactNode = null;
   if (data.mode === "list" && screen.mode === "list") {
@@ -93,7 +106,7 @@ export function PersonnelFileDetailView({ data, actions }: { data: PersonnelFile
                   <Text className="text-xs text-muted">{d.file_name}</Text>
                 </Cell>
                 <Cell className={td} textClassName="text-sm text-fg">{formatDate(d.created_at)}</Cell>
-                <Cell className={cn(td, "whitespace-nowrap text-right")}><DownloadLink id={d.id} title={d.title} /></Cell>
+                <Cell className={cn(td, "whitespace-nowrap text-right")}>{islem(d)}</Cell>
               </Row>
             ))}
           </Table>
@@ -124,7 +137,7 @@ export function PersonnelFileDetailView({ data, actions }: { data: PersonnelFile
             <Text className="text-sm font-medium text-fg">{d.title}</Text>
             <Text className="text-xs text-muted">{`${d.file_name} · ${formatDate(d.created_at)}`}</Text>
           </Cell>
-          <Cell className={cn(td, "whitespace-nowrap text-right")}><DownloadLink id={d.id} title={d.title} /></Cell>
+          <Cell className={cn(td, "whitespace-nowrap text-right")}>{islem(d)}</Cell>
         </Row>
       ));
     };

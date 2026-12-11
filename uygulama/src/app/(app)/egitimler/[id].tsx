@@ -15,7 +15,7 @@ export default function Egitim() {
   const v = useVeri<EgitimData>(`egitimler/${id}`, sp);
   return (
     <Ekran v={v} header>
-      {(data) => <PersonnelFileDetailView data={data} actions={<AddTrainingButton show={data.canAdd} personnelId={id} />} />}
+      {(data) => <PersonnelFileDetailView data={data} actions={<AddTrainingButton show={data.canAdd} personnelId={id} />} onChanged={() => void v.reload()} />}
     </Ekran>
   );
 }

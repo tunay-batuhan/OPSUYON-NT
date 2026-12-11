@@ -14,13 +14,13 @@ import { Pagination } from "~/components/pagination";
 import { Cell, Row } from "~/components/table";
 import { Ikon } from "~/components/icon";
 import { Card, CardHeader, EmptyState, PageHeader, Table, cn, td } from "~/components/ui";
-import { DownloadLink, PdfIcon, type SP } from "~/components/operasyon/ortak";
+import { DeleteDocButton, DownloadLink, PdfIcon, type SP } from "~/components/operasyon/ortak";
 import { UstMetin } from "~/components/ust-metin";
 
 type Person = PersonnelDocsData["people"][number];
 
 export function PersonnelDocsView({
-  data, title, description, path, searchParams, mode, headless = false,
+  data, title, description, path, searchParams, mode, headless = false, onChanged,
 }: {
   data: PersonnelDocsData;
   title: string;
@@ -29,8 +29,10 @@ export function PersonnelDocsView({
   searchParams: SP;
   mode: "flat" | "expand";
   headless?: boolean;
+  /** belge silindikten sonra ekranın verisini yeniler */
+  onChanged?: () => void;
 }) {
-  const { fields, total, ad, leave, people: shown } = data;
+  const { fields, total, ad, leave, canDelete, people: shown } = data;
 
   return (
     <>
@@ -52,7 +54,12 @@ export function PersonnelDocsView({
                   <Cell className={td} textClassName="text-sm text-fg">{p.line}</Cell>
                   <Cell className={cn(td, "text-muted")} textClassName="text-sm text-muted">{own.length ? own.map((d) => d.title).join(", ") : "Belge yüklenmemiş"}</Cell>
                   <Cell className={cn(td, "whitespace-nowrap text-right")}>
-                    <View className="flex flex-row flex-wrap justify-end">{own.map((d) => <PdfIcon key={d.id} id={d.id} title={d.title} />)}</View>
+                    <View className="flex flex-row flex-wrap justify-end">{own.map((d) => (
+                      <View key={d.id} className="flex flex-row items-center">
+                        <PdfIcon id={d.id} title={d.title} />
+                        {canDelete && <DeleteDocButton id={d.id} title={d.title} back={path} onDone={onChanged} compact />}
+                      </View>
+                    ))}</View>
                   </Cell>
                 </Row>
               );
@@ -60,7 +67,7 @@ export function PersonnelDocsView({
           </Table>
         ) : (
           <View className="divide-y divide-border">
-            {shown.map((p) => <Kisi key={p.id} p={p} leave={leave} />)}
+            {shown.map((p) => <Kisi key={p.id} p={p} leave={leave} sil={canDelete ? { path, onChanged } : undefined} />)}
           </View>
         )}
         <Pagination path={path} searchParams={searchParams} total={total} />
@@ -70,7 +77,7 @@ export function PersonnelDocsView({
 }
 
 /** Açılır kişi satırı (eski: <details><summary>). */
-function Kisi({ p, leave }: { p: Person; leave: boolean }) {
+function Kisi({ p, leave, sil }: { p: Person; leave: boolean; sil?: { path: string; onChanged?: () => void } }) {
   const [open, setOpen] = useState(false);
   const own = p.docs;
   const n = p.leave;
@@ -117,7 +124,10 @@ function Kisi({ p, leave }: { p: Person; leave: boolean }) {
                     <Text className="text-sm font-medium text-fg">{d.title}</Text>
                     <Text className="ml-2 text-xs text-muted">{`  ${d.file_name} · ${formatDate(d.created_at)}`}</Text>
                   </Text>
-                  <DownloadLink id={d.id} title={d.title} />
+                  <View className="flex flex-row items-center gap-2">
+                    <DownloadLink id={d.id} title={d.title} />
+                    {sil && <DeleteDocButton id={d.id} title={d.title} back={sil.path} onDone={sil.onChanged} />}
+                  </View>
                 </View>
               ))}
             </View>

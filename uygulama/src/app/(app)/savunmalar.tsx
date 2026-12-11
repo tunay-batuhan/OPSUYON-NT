@@ -18,6 +18,7 @@ export default function Savunmalar() {
           path="/savunmalar"
           mode="expand"
           searchParams={sp}
+          onChanged={() => void v.reload()}
         />
       )}
     </Ekran>

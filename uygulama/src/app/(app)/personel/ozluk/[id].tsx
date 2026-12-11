@@ -9,5 +9,5 @@ export default function PersonnelFileDetailPage() {
   const id = useParca("id");
   const sp = useAramaParametreleri(["id"]);
   const v = useEkranVerisi<PersonnelFileData>(`personel/ozluk/${id}`, sp);
-  return <Ekran v={v} header>{(data) => <PersonnelFileDetailView data={data} />}</Ekran>;
+  return <Ekran v={v} header>{(data) => <PersonnelFileDetailView data={data} onChanged={() => void v.reload()} />}</Ekran>;
 }

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Download, Eye, EyeOff, Trash2 } from "lucide-react";
+import { ArrowRight, Download, Eye, EyeOff } from "lucide-react";
 import { Card, CardHeader, EmptyState, Table, cn, td } from "@/components/ui";
 import { FilterBar } from "@/components/filter-bar";
 import { Pagination } from "@/components/pagination";
@@ -7,7 +7,8 @@ import { ViewButton } from "@/components/doc-viewer";
 import { formatBytes, formatDate, formatPeriod } from "@/lib/format";
 import { loadProjectDocuments } from "@/lib/loaders/projeler";
 import { toSearchParams } from "@/lib/loaders/types";
-import { deleteDocument, setDocumentVisibility } from "@/app/actions/documents";
+import { setDocumentVisibility } from "@/app/actions/documents";
+import { DeleteDocButton } from "@/components/delete-doc-button";
 import { UploadForm } from "./upload-form";
 
 /**
@@ -95,13 +96,7 @@ export default async function DocumentsPage({ params, searchParams }: PageProps<
                         </a>
                         <ViewButton src={`/api/documents/${d.id}/view`} title={d.title} downloadHref={`/api/documents/${d.id}`} className="ml-2" />
                         {manage && (
-                          <form action={deleteDocument} className="ml-2 inline">
-                            <input type="hidden" name="id" value={d.id} />
-                            <input type="hidden" name="project_id" value={id} />
-                            <button className="rounded-lg p-1.5 text-muted hover:bg-danger-soft hover:text-danger" aria-label={`${d.title} belgesini sil`}>
-                              <Trash2 className="size-4" aria-hidden />
-                            </button>
-                          </form>
+                          <DeleteDocButton id={d.id} title={d.title} back={`/projeler/${id}/belgeler`} extra={{ project_id: id }} className="ml-2" compact />
                         )}
                       </td>
                     </tr>

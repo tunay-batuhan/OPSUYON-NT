@@ -327,6 +327,8 @@ export async function loadPersonelEvraklar({ params, searchParams }: Ctx) {
     personnelId: id,
     path: `/merkez/personel/${id}/evraklar`,
     uploadHref,
+    /** belge yöneten merkez kullanıcısı her belgeyi silebilir (requireStaff ile kullanıcı zaten merkez) */
+    canDelete: manage,
     visibleCount,
     fields,
     searching: Boolean(ara),

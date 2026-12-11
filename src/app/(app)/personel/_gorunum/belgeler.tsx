@@ -2,6 +2,7 @@ import { ChevronDown } from "lucide-react";
 import { Card, CardHeader, EmptyState, PageHeader, Table, cn, td } from "@/components/ui";
 import { FilterBar } from "@/components/filter-bar";
 import { DownloadLink, PdfIcon } from "@/components/doc-ui";
+import { DeleteDocButton } from "@/components/delete-doc-button";
 import { Pagination } from "@/components/pagination";
 import { formatDate, formatNumber } from "@/lib/format";
 import type { PersonnelDocsData } from "@/lib/loaders/personel-belgeler";
@@ -24,7 +25,7 @@ export function PersonnelDocsView({
   /** Başlığı sayfanın layout.tsx dosyası çiziyor (sekmeli bölüm): bileşen başlık çizmez. */
   headless?: boolean;
 }) {
-  const { fields, total, ad, leave, people: shown } = data;
+  const { fields, total, ad, leave, canDelete, people: shown } = data;
 
   return (
     <>
@@ -45,7 +46,12 @@ export function PersonnelDocsView({
                   <td className={td}>{p.title ?? "—"}</td>
                   <td className={td}>{p.line}</td>
                   <td className={cn(td, "text-muted")}>{own.length ? own.map((d) => d.title).join(", ") : "Belge yüklenmemiş"}</td>
-                  <td className={cn(td, "whitespace-nowrap text-right")}>{own.map((d) => <PdfIcon key={d.id} id={d.id} title={d.title} />)}</td>
+                  <td className={cn(td, "whitespace-nowrap text-right")}>{own.map((d) => (
+                    <span key={d.id} className="inline-flex items-center">
+                      <PdfIcon id={d.id} title={d.title} />
+                      {canDelete && <DeleteDocButton id={d.id} title={d.title} back={path} compact />}
+                    </span>
+                  ))}</td>
                 </tr>
               );
             })}
@@ -92,7 +98,10 @@ export function PersonnelDocsView({
                               <span className="font-medium">{d.title}</span>
                               <span className="ml-2 text-xs text-muted">{d.file_name} · {formatDate(d.created_at)}</span>
                             </span>
-                            <DownloadLink id={d.id} title={d.title} />
+                            <span className="flex items-center gap-2">
+                              <DownloadLink id={d.id} title={d.title} />
+                              {canDelete && <DeleteDocButton id={d.id} title={d.title} back={path} />}
+                            </span>
                           </li>
                         ))}
                       </ul>
