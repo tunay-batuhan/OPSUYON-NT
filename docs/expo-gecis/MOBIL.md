@@ -123,12 +123,18 @@ zimmet tutanağı), Acil Durum ve Tahliye (belge listesi, belge ekle), personel 
 - Dağıtım: yalnız Türkiye, ücretsiz, yönetilen yayınlama kapalı (onaylanınca yayına girer). 1.0.0 (versionCode 2)
   2026-12-05'te incelemeye gönderildi.
 
+## Android 1.1 (2026-12-11)
+
+- Odaklanan metin kutusu yatay iç boşluğunu kaybediyordu (yazı sol kenara yapışık, aranabilir seçimde büyütecin
+  üstüne biniyordu). Kaynak `focus:ring-2`: Android'de halka gelince TextInput dolgusu siliniyor. Halka artık yalnız
+  web'de (`ui.tsx` `focusRing`); telefonda odak kenar rengiyle belli. Öykünücüde form, aranabilir seçim ve süzgeç denendi.
+- Fotoğraf yükleme (RN fetch, imzalı adrese FormData) öykünücüde denendi: Kayıp ve Buluntu kaydı galeriden fotoğrafla
+  eklendi. Görev dosyası, belge ve personel evrakı aynı yolu kullanır.
+
 ## Açık işler
 
-- Android: odaklanan metin kutusu iç boşluğunu kaybediyor (yazı kenara yapışık; aranabilir seçimde büyütecin üstüne
-  biniyor). 1.0.0'da da var. Kaynağı öykünücüde denenecek (odak stili değişince RN'nin tema dolgusu mu basılıyor?).
-- Android'de fotoğraf yükleme (RN fetch ile) öykünücüde denenmedi; iOS'ta çalışıyor. Release derlemesinde denenecek.
-- Release derlemesi (iOS ve Android) mağazaya göndermeden önce denenecek.
+- Release derlemesi mağazaya göndermeden önce denenir (iOS: `simulator` profili; Android: `apk` profili, öykünücüye
+  `adb install`).
 - Gerçek cihazda: kamera ile çekip yükleme, yazdırma kâğıt boyu (Android önizlemesi Letter ile açılıyor, A4 seçilmeli).
 - Mağaza notları: inceleme notu ve tanıtım metni personel hesaplarını da anmalı.
 - Sayfa değişince listenin başına kaydırma (`capaya`, teklif adımları) telefonda yok; küçük kolaylık.

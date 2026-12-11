@@ -12,7 +12,7 @@ import { TASK_FILE_ACCEPT } from "@/lib/schemas-tasks";
 import { FILE_STAGE_LABELS, isImageFile, type TaskFile } from "@/lib/task-detail";
 import { DisLink } from "~/components/dis-link";
 import { Ikon } from "~/components/icon";
-import { cn } from "~/components/ui";
+import { cn, focusRing } from "~/components/ui";
 import { apiUrl, eylem } from "~/lib/api";
 import { uploadTaskFile } from "./gorev-dosya";
 
@@ -239,7 +239,7 @@ export function PersonnelTaskCard({ task, files, onChanged }: { task: PortalTask
               aria-label={mode === "issue" ? "Sorun nedir?" : "Not (isteğe bağlı)"}
               placeholder={mode === "issue" ? "Örn. Asansör arızalı, giriş kapalı." : "Örn. Temizlik bitti, fotoğraf ekledim."}
               textAlignVertical="top"
-              className="w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-base text-fg placeholder:text-muted/60 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
+              className={"w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-base text-fg placeholder:text-muted/60 focus:border-brand focus:outline-none " + focusRing}
               style={web ? undefined : { minHeight: 3 * 22 + 20 }}
             />
           </View>

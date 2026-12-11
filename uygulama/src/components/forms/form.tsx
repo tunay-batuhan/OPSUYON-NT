@@ -24,7 +24,7 @@ import { toTitleCase } from "@/lib/format";
 import { matches } from "@/lib/text";
 import { Yonlendirme } from "~/lib/api";
 import { git } from "~/lib/gezinme";
-import { btn, btnText, cn } from "~/components/ui";
+import { btn, btnText, cn, focusRing } from "~/components/ui";
 import { Calendar, toStr } from "~/components/calendar";
 import { Ikon } from "~/components/icon";
 import { Select } from "~/components/select";
@@ -124,11 +124,11 @@ export function Form<V extends FieldValues>({
 type Common = { name: string; label: string; hint?: string; required?: boolean; className?: string; disabled?: boolean };
 
 // py-0: Android TextInput kendi iç dikey boşluğunu ekler; 40 px kutuda yazıya kalan yer daralır ve üstü kırpılırdı
-// ("İ"nin noktası görünmüyordu)
+// ("İ"nin noktası görünmüyordu). Odak halkası yalnız web'de: bkz. ui.tsx focusRing.
 export const control =
   "w-full rounded-lg border border-border bg-surface px-3 py-0 text-sm text-fg placeholder:text-muted/60 " +
-  "transition-colors focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 " +
-  "disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-danger aria-invalid:bg-danger-soft/40 aria-invalid:focus:ring-danger/20";
+  "focus:border-brand focus:outline-none " + focusRing +
+  "disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-danger aria-invalid:bg-danger-soft/40";
 
 /** Büyük kutu (giriş formu): `control`un yerine geçer (çakışan sınıflar eklenmez, değiştirilir). */
 const largeControl =

@@ -95,6 +95,12 @@ export function btnText(variant: Variant = "primary", size: Size = "md", extra?:
   );
 }
 
+/**
+ * Odak halkası (focus:ring) yalnız web'de. Android'de halka gelince TextInput yatay iç boşluğunu kaybediyordu
+ * (yazı sol kenara yapışıyor, aranabilir seçimde büyütecin üstüne biniyordu); telefonda odak kenar rengiyle belli.
+ */
+export const focusRing = web ? "transition-colors focus:ring-2 focus:ring-brand/20 " : "";
+
 /** py-0: Android TextInput'un kendi iç boşluğu kaldırılır ("İ" noktası kırpılıyordu; bkz. forms/form.tsx control). */
 export const inputCls =
   "h-10 w-full rounded-lg border border-border bg-surface px-3 py-0 text-sm text-fg placeholder:text-muted/70 " +

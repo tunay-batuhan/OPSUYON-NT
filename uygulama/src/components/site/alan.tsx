@@ -8,14 +8,15 @@ import { Platform, Pressable, Text, TextInput, View, type TextInputProps } from 
 import { AlertCircle, Check } from "lucide-react-native";
 import { cn } from "../cn";
 import { Ikon } from "../icon";
+import { focusRing } from "../ui";
 
 const web = Platform.OS === "web";
 
 /** Eski `control` sınıfı (components/forms/form.tsx'teki alan görünümü, mobilde 16px yazı). */
 export const control =
   "w-full rounded-lg border border-border bg-surface px-3 text-base sm:text-sm text-fg placeholder:text-muted/60 " +
-  "transition-colors focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 " +
-  "disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-danger aria-invalid:bg-danger-soft/40 aria-invalid:focus:ring-danger/20";
+  "focus:border-brand focus:outline-none " + focusRing +
+  "disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-danger aria-invalid:bg-danger-soft/40";
 /** Telefonda aria-invalid seçicisi yok: aynı görünüm sınıfla. */
 export const invalidCls = (invalid: boolean) => (invalid && !web ? "border-danger bg-danger-soft/40" : undefined);
 

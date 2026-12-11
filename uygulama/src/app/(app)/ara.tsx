@@ -9,7 +9,7 @@ import { FileText, FolderKanban, Search, Users } from "lucide-react-native";
 import type { AraData } from "@/lib/loaders/operasyon-genel";
 import { useKabukGorunur } from "~/components/app-shell";
 import { Ikon } from "~/components/icon";
-import { Card, CardHeader, EmptyState, PageHeader, cn } from "~/components/ui";
+import { Card, CardHeader, EmptyState, PageHeader, cn, focusRing } from "~/components/ui";
 import { Bag, Ekran, useArama, useBaslik } from "~/components/operasyon/ortak";
 import { useVeri } from "~/lib/use-veri";
 
@@ -36,7 +36,7 @@ function AramaKutusu({ q }: { q: string }) {
         aria-label="Arama"
         autoComplete="off"
         onSubmitEditing={() => router.push(`/ara?${new URLSearchParams({ q: text })}` as Href)}
-        className="h-11 w-full rounded-full border border-border bg-surface pl-10 pr-4 py-0 text-sm text-fg focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
+        className={"h-11 w-full rounded-full border border-border bg-surface pl-10 pr-4 py-0 text-sm text-fg focus:border-brand focus:outline-none " + focusRing}
       />
     </View>
   );
