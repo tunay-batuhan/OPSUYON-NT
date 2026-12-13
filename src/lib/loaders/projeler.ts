@@ -14,6 +14,7 @@ import { str1 } from "@/lib/lookups";
 import { PAGE_SIZE, pageCount, pageHref, pagingFrom } from "@/lib/paging";
 import { IMPORT_DEFS } from "@/lib/import/defs";
 import { syncLeaveBalances } from "@/lib/leave-balance";
+import { leaveSummary } from "@/lib/leave-law";
 import type { DocumentCategory, DocumentRow, Project, StatementRow } from "@/lib/types";
 
 type Ctx = { params: string[]; searchParams: URLSearchParams };
@@ -574,19 +575,10 @@ export async function loadProjectLeaves({ params: [id], searchParams }: Ctx) {
   for (const r of (recs ?? []) as { personnel_id: string; days: number }[]) recorded.set(r.personnel_id, (recorded.get(r.personnel_id) ?? 0) + Number(r.days));
   // Hak edilen toplam / kullanılan toplamı: işe girişten bu yana (otomatik bakiyede önceki yıllar metadata.prev'de;
   // elle girilende devreden önceki yıllardan kalan sayılır). Kalan = hak edilen toplam − kullanılan toplamı.
-  const r1 = (n: number) => Math.round(n * 10) / 10;
   const rows = ((data ?? []) as unknown as (LeaveRow & { personnel_id: string; metadata: { prev?: { earned: number; used: number } } | null })[])
     .map(({ personnel_id, metadata, ...r }) => {
-      const rec = recorded.get(personnel_id) ?? 0;
-      const usedThis = Number(r.used_days) + rec;
-      const prev = metadata?.prev;
-      return {
-        ...r,
-        used_days: usedThis,
-        remaining_days: Number(r.remaining_days) - rec,
-        total_earned: r1(prev ? prev.earned + Number(r.entitled_days) : Number(r.entitled_days) + Number(r.carried_days)),
-        total_used: r1(prev ? prev.used + usedThis : usedThis),
-      };
+      const sum = leaveSummary({ ...r, metadata }, recorded.get(personnel_id) ?? 0);
+      return { ...r, used_days: sum.usedThis, remaining_days: sum.left, total_earned: sum.total, total_used: sum.used };
     })
     .sort((a, b) => (a.personnel?.full_name ?? "").localeCompare(b.personnel?.full_name ?? "", "tr"));
   const thisYear = new Date().getFullYear();

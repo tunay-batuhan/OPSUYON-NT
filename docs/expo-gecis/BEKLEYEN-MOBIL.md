@@ -68,3 +68,8 @@ Test (merkez hesabıyla):
 - (aynı gün, ek) İzin kayıtları tablosunda "Kalan izin" sütunu kaldırıldı (her satırda aynı sayı kafa karıştırıyordu;
   kalan izin alttaki bakiye tablosunda). Test: İzin Yönetimi kayıt tablosu sütunları: Personel, Kategori, Başlangıç,
   Son tarih, İşe dönüş, Süre, Evrak.
+- (2026-12-13) Müşteri "Yıllık İzinler" listesi ve personel kartı artık İzin Yönetimi ile aynı toplamı gösterir
+  (işe girişten bu yana hak edilen / kullanılan / kalan; önceden yalnız bu yılın devreden + bu yıl kullanılanı: ör. 17 / 15).
+  Sayılar sunucudan geldiği için mobilde web canlıya alınınca hemen düzelir; store sürümü yalnızca personel kartı
+  başlığı için ("Yıllık İzin 2026" → "Yıllık İzin", açıklamada "işe girişten bu yana toplam"). Test: müşteri hesabıyla
+  Personel → Yıllık İzinler'de bir kişinin Hak edilen / Kullanılan / Kalan'ı, merkezde İzin Yönetimi bakiye tablosuyla aynı.

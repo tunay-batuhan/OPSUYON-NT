@@ -13,7 +13,8 @@ import { getLineNames } from "@/lib/lines";
 import { sectionPages } from "@/lib/menu";
 import { createClient } from "@/lib/supabase/server";
 import { LEAVE_TYPE_LABELS, formatDate } from "@/lib/format";
-import { leaveDeducts, tenureLabel } from "@/lib/leave-law";
+import { syncLeaveBalances } from "@/lib/leave-balance";
+import { leaveDeducts, leaveSummary, tenureLabel, type LeaveBalanceLike } from "@/lib/leave-law";
 import { pageHref, pagingFrom } from "@/lib/paging";
 import { fold } from "@/lib/text";
 import { FILE_SECTIONS, requiredCodes, sectionCodes, type FileSection } from "@/lib/personnel-file";
@@ -141,7 +142,6 @@ type Person = {
   personnel_assignments: { position: string | null; start_date: string; end_date: string | null; projects: { name: string; service_line: string } | null }[];
 };
 export type PersonnelDoc = { id: string; title: string; file_name: string; created_at: string; category_code: string };
-type Balance = { entitled_days: number; carried_days: number; used_days: number; remaining_days: number };
 type LeaveRecord = { id: string; leave_type: string; start_date: string; end_date: string | null; days: number };
 
 const flatSections = (s: FileSection[]): FileSection[] => s.flatMap((x) => [...(x.code ? [x] : []), ...flatSections(x.children ?? [])]);
@@ -197,7 +197,7 @@ export async function loadPersonnelDetail({ params: [id], searchParams }: Ctx) {
       : Promise.resolve({ data: [] }),
     show.ozluk ? allowedCodes(requiredCodes(FILE_SECTIONS)) : Promise.resolve(new Set<string>()),
     show.izin
-      ? supabase.from("leave_balances").select("entitled_days, carried_days, used_days, remaining_days").eq("personnel_id", id).eq("year", year).maybeSingle()
+      ? syncLeaveBalances({ personnelIds: [id] }).catch(() => {}).then(() => supabase.from("leave_balances").select("entitled_days, carried_days, used_days, remaining_days, metadata").eq("personnel_id", id).eq("year", year).maybeSingle())
       : Promise.resolve({ data: null }),
     show.izin
       ? supabase.from("leave_records").select("id, leave_type, start_date, end_date, days").eq("personnel_id", id).gte("start_date", `${year}-01-01`).lte("start_date", `${year}-12-31`).order("start_date", { ascending: false })
@@ -216,14 +216,14 @@ export async function loadPersonnelDetail({ params: [id], searchParams }: Ctx) {
     return { items, done: items.filter((s) => s.ok).length };
   })();
 
-  // Yıllık izin: bu yılın hak edilen / kullanılan / kalan günü (yalnızca yıllık izin bakiyeden düşer)
+  // Yıllık izin: işe girişten bu yana hak edilen / kullanılan / kalan (İzin Yönetimi ile aynı hesap) ve bu yılın kayıtları
   const leave = (() => {
     if (!show.izin) return null;
-    const balance = balRes.data as Balance | null;
+    const balance = balRes.data as LeaveBalanceLike | null;
     const records = (recRes.data ?? []) as LeaveRecord[];
     const deducted = records.filter((r) => leaveDeducts(r.leave_type)).reduce((s, r) => s + Number(r.days), 0);
     const numbers = balance
-      ? { total: Number(balance.entitled_days) + Number(balance.carried_days), used: Number(balance.used_days) + deducted, left: Number(balance.remaining_days) - deducted }
+      ? leaveSummary(balance, deducted)
       : null;
     return {
       year,

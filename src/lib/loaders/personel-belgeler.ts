@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { pageCount, pagingFrom } from "@/lib/paging";
 import { matches } from "@/lib/text";
 import { syncLeaveBalances } from "@/lib/leave-balance";
+import { LEAVE_TYPE_INFO, leaveSummary, type LeaveBalanceLike } from "@/lib/leave-law";
 import type { SP } from "./projeler-ortak";
 
 /*
@@ -16,7 +17,9 @@ import type { SP } from "./projeler-ortak";
 
 type Person = { id: string; full_name: string; title: string | null; hire_date: string | null; lines: Set<string>; projects: Set<string> };
 export type PersonDoc = { id: string; personnel_id: string; title: string; file_name: string; created_at: string };
-type Balance = { personnel_id: string; entitled_days: number; carried_days: number; used_days: number; remaining_days: number };
+type Balance = LeaveBalanceLike & { personnel_id: string };
+/** yıllık izin bakiyesinden düşen izin türleri */
+const DEDUCTING = LEAVE_TYPE_INFO.filter((t) => t.deducts).map((t) => t.code);
 
 const chunk = <T,>(arr: T[], n: number) => Array.from({ length: Math.ceil(arr.length / n) }, (_, i) => arr.slice(i * n, i * n + n));
 
@@ -76,9 +79,9 @@ export async function loadPersonnelDocs({
         .then(({ data }) => (data ?? []).forEach((d) => docs.set(d.personnel_id as string, [...(docs.get(d.personnel_id as string) ?? []), d as PersonDoc]))),
       ...(leave
         ? [
-            synced.then(() => supabase.from("leave_balances").select("personnel_id, entitled_days, carried_days, used_days, remaining_days").eq("year", year).in("personnel_id", part))
+            synced.then(() => supabase.from("leave_balances").select("personnel_id, entitled_days, carried_days, used_days, remaining_days, metadata").eq("year", year).in("personnel_id", part))
               .then(({ data }) => (data ?? []).forEach((b) => balances.set(b.personnel_id as string, b as Balance))),
-            supabase.from("leave_records").select("personnel_id, days").eq("leave_type", "yillik").gte("start_date", `${year}-01-01`).lte("start_date", `${year}-12-31`).in("personnel_id", part)
+            supabase.from("leave_records").select("personnel_id, days").in("leave_type", DEDUCTING).gte("start_date", `${year}-01-01`).lte("start_date", `${year}-12-31`).in("personnel_id", part)
               .then(({ data }) => (data ?? []).forEach((r) => recordDays.set(r.personnel_id as string, (recordDays.get(r.personnel_id as string) ?? 0) + Number(r.days)))),
           ]
         : []),
@@ -93,8 +96,7 @@ export async function loadPersonnelDocs({
   const leaveNumbers = (p: Person) => {
     const b = balances.get(p.id);
     if (!b) return null;
-    const used = Number(b.used_days) + (recordDays.get(p.id) ?? 0);
-    return { total: Number(b.entitled_days) + Number(b.carried_days), used, left: Number(b.remaining_days) - (recordDays.get(p.id) ?? 0) };
+    return leaveSummary(b, recordDays.get(p.id) ?? 0);
   };
 
   return {

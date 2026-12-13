@@ -156,3 +156,30 @@ export const LEAVE_TYPE_INFO: { code: string; label: string; deducts: boolean; l
 ];
 export const LEAVE_TYPE_CODES = LEAVE_TYPE_INFO.map((t) => t.code);
 export const leaveDeducts = (code: string) => LEAVE_TYPE_INFO.find((t) => t.code === code)?.deducts ?? false;
+
+/** Yıllık izin bakiye satırı (leave_balances) — özet hesabı için gereken alanlar. */
+export type LeaveBalanceLike = {
+  entitled_days: number; carried_days: number; used_days: number; remaining_days: number;
+  /** otomatik bakiyede önceki yılların dökümü (syncLeaveBalances yazar) */
+  metadata?: { prev?: { earned: number; used: number } } | null;
+};
+
+/**
+ * İşe girişten bu yana hak edilen / kullanılan / kalan yıllık izin (İzin Yönetimi, Yıllık İzinler, personel kartı aynı sayıyı gösterir).
+ * `recorded` = o yıl izin kayıtlarından bakiyeden düşen günler. Otomatik bakiyede önceki yıllar metadata.prev'de;
+ * elle girilende devreden "önceki yıllardan kalan" sayılır. Kalan = toplam hak − toplam kullanılan.
+ */
+export function leaveSummary(b: LeaveBalanceLike, recorded: number) {
+  const r1 = (n: number) => Math.round(n * 10) / 10;
+  const prev = b.metadata?.prev;
+  const earnedThis = Number(b.entitled_days);
+  const usedThis = Number(b.used_days) + recorded;
+  const earnedPrev = prev ? Number(prev.earned) : Number(b.carried_days);
+  const usedPrev = prev ? Number(prev.used) : 0;
+  return {
+    total: r1(earnedPrev + earnedThis),
+    used: r1(usedPrev + usedThis),
+    left: r1(Number(b.remaining_days) - recorded),
+    earnedThis, earnedPrev, usedThis, usedPrev,
+  };
+}

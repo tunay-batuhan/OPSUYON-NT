@@ -5,7 +5,7 @@ import { getEnabledModules } from "@/lib/modules";
 import { getAccessibleProjects, isUuid, str1 } from "@/lib/lookups";
 import { pagingFrom } from "@/lib/paging";
 import { createClient } from "@/lib/supabase/server";
-import { LEAVE_TYPE_INFO, accruedAnnualLeave, legalAnnualLeaveDays } from "@/lib/leave-law";
+import { LEAVE_TYPE_INFO, accruedAnnualLeave, leaveSummary, legalAnnualLeaveDays } from "@/lib/leave-law";
 import { syncLeaveBalances } from "@/lib/leave-balance";
 import type { Loader } from "./types";
 import { spRecord } from "./projeler-ortak";
@@ -150,22 +150,9 @@ export async function loadIzinler({ searchParams }: Ctx) {
   //   kalan = toplam hak − kullanılan (= hak edilen + devreden − bu yıl kullanılan)
   const totals: Record<string, { earned: number; earnedThis: number; earnedPrev: number; used: number; usedThis: number; usedPrev: number; fromYear: number }> = {};
   for (const b of balances) {
-    const prev = b.metadata?.prev;
-    const earnedThis = Number(b.entitled_days);
-    const usedThis = Number(b.used_days) + (usedByRecords[b.personnel_id] ?? 0);
-    // otomatik bakiyede döküm metadata.prev'de; elle girilende devreden "önceki yıllardan kalan" sayılır
-    const earnedPrev = prev ? prev.earned : Number(b.carried_days);
-    const usedPrev = prev ? prev.used : 0;
+    const { total, used, earnedThis, earnedPrev, usedThis, usedPrev } = leaveSummary(b, usedByRecords[b.personnel_id] ?? 0);
     const hire = b.personnel?.hire_date ? Number(b.personnel.hire_date.slice(0, 4)) : year;
-    totals[b.id] = {
-      earned: Math.round((earnedPrev + earnedThis) * 10) / 10,
-      earnedThis,
-      earnedPrev,
-      used: Math.round((usedPrev + usedThis) * 10) / 10,
-      usedThis,
-      usedPrev,
-      fromYear: Math.min(hire, year),
-    };
+    totals[b.id] = { earned: total, earnedThis, earnedPrev, used, usedThis, usedPrev, fromYear: Math.min(hire, year) };
   }
 
   // Bakiye aramasının formu, adresteki diğer seçimleri (üst filtreler, kayıt sayfası) korur

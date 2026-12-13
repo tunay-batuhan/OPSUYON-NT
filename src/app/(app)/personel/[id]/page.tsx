@@ -104,12 +104,12 @@ function OzlukCard({ id, ozluk }: { id: string; ozluk: NonNullable<PersonnelDeta
   );
 }
 
-/** Yıllık izin: bu yılın hak edilen / kullanılan / kalan günü, izin kayıtları ve imzalı izin formları. */
+/** Yıllık izin: işe girişten bu yana hak edilen / kullanılan / kalan, bu yılın izin kayıtları ve imzalı izin formları. */
 function LeaveCard({ leave }: { leave: NonNullable<PersonnelDetailData["leave"]> }) {
   const { numbers: n, records, docs, year } = leave;
   return (
     <Card>
-      <CardHeader title={`Yıllık İzin ${year}`} description={n ? "Yalnızca yıllık izin bakiyeden düşer; babalık, evlilik gibi yasal izinler düşmez." : "Bu yıl için izin bakiyesi henüz girilmemiş."} />
+      <CardHeader title="Yıllık İzin" description={n ? `İşe girişten bu yana toplam; aşağıda ${year} izin kayıtları. Yalnızca yıllık izin bakiyeden düşer; babalık, evlilik gibi yasal izinler düşmez.` : "Bu yıl için izin bakiyesi henüz girilmemiş."} />
       {n && (
         <dl className="grid grid-cols-3 gap-4 border-b border-border px-5 py-4">
           <Stat label="Hak edilen" value={`${formatNumber(n.total)} gün`} />
