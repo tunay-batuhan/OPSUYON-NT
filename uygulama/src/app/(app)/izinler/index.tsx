@@ -137,8 +137,7 @@ function IzinlerEkrani({ data, sp, reload }: { data: IzinlerData; sp: SP; reload
 
         <Card id="bakiyeler" className="scroll-mt-4">
           <CardHeader
-            title={`${year} yıllık izin bakiyeleri`}
-            description={`${bTotal} personel · hak edilen toplam = işe girişten bu yana hak edilen yıllık izin, kullanılan = tüm yıllarda kullanılan, kalan = hak edilen − kullanılan. Yıllık izin kaydedilince bakiye yoksa yasal hakla açılır${manage ? "; her satırdaki “Düzelt” ile kalan izni elle değiştirebilirsiniz" : ""}.`}
+            title="Yıllık izin bakiyeleri"
             action={
               manage && isUuid(projectId) ? (
                 <Bag href={`/projeler/${projectId}/izinler`} textClassName="text-sm font-medium text-brand">Bakiye gir</Bag>

@@ -110,8 +110,7 @@ export default async function LeavesAllPage({ searchParams }: PageProps<"/izinle
 
         <Card id="bakiyeler" className="scroll-mt-4">
           <CardHeader
-            title={`${year} yıllık izin bakiyeleri`}
-            description={`${bTotal} personel · hak edilen toplam = işe girişten bu yana hak edilen yıllık izin, kullanılan = tüm yıllarda kullanılan, kalan = hak edilen − kullanılan. Yıllık izin kaydedilince bakiye yoksa yasal hakla açılır${manage ? "; her satırdaki “Düzelt” ile kalan izni elle değiştirebilirsiniz" : ""}.`}
+            title="Yıllık izin bakiyeleri"
             action={manage && isUuid(projectId) ? <Link href={`/projeler/${projectId}/izinler`} className="text-sm font-medium text-brand">Bakiye gir</Link> : undefined}
           />
           <NavForm action="/izinler#bakiyeler" className="flex flex-wrap items-center gap-2 border-b border-border px-5 py-3">
