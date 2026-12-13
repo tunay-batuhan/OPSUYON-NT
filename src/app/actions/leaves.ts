@@ -7,40 +7,20 @@ import { createClient } from "@/lib/supabase/server";
 import { guard, nul, pgMessage, str, validate } from "@/lib/form";
 import { toNumber } from "@/lib/parse";
 import { LEAVE_TYPE_LABELS } from "@/lib/format";
-import { leaveDeducts, legalAnnualLeaveDays } from "@/lib/leave-law";
-import { openingLeaveBalance } from "@/lib/leave-balance";
+import { leaveDeducts } from "@/lib/leave-law";
+import { syncLeaveBalances } from "@/lib/leave-balance";
 import { EMPTY_FILE, leaveRecordDocSchema, type LeaveRecordDocValues } from "@/lib/schemas-ops";
 import type { ActionState } from "@/lib/action-types";
 
 const UUID = /^[0-9a-f-]{36}$/i;
 const BUCKET = "documents";
 
-type Db = Awaited<ReturnType<typeof createClient>>;
-
-/**
- * Bakiyeden düşen (yıllık) izin kaydedilince o yılın bakiye satırı yoksa yasal hak (İş K. md. 53)
- * ile oluşturulur; böylece "Kalan izin" hesaplanabilir. İşe giriş tarihi yoksa satır açılmaz
- * (merkez bakiyeyi elle girer). Var olan satıra dokunulmaz.
- */
-async function ensureAnnualBalance(supabase: Db, personnelId: string, startDate: string): Promise<void> {
-  const year = Number(startDate.slice(0, 4));
-  const { data: existing } = await supabase.from("leave_balances").select("id").eq("personnel_id", personnelId).eq("year", year).maybeSingle();
-  if (existing) return;
-  const [{ data: p }, { data: personal }] = await Promise.all([
-    supabase.from("personnel").select("hire_date").eq("id", personnelId).maybeSingle(),
-    supabase.from("personnel_personal").select("birth_date").eq("personnel_id", personnelId).maybeSingle(),
-  ]);
-  if (!p?.hire_date) return;
-  // hak, iznin başladığı gündeki kıdem ve yaşa göre; önceki yıllardan biriken hak "devreden" olarak eklenir
-  const birth = (personal?.birth_date as string | null | undefined) ?? null;
-  const { reason } = legalAnnualLeaveDays(p.hire_date as string, birth, new Date(startDate));
-  const open = await openingLeaveBalance(supabase, personnelId, year, p.hire_date as string, birth, new Date(startDate));
-  await supabase
-    .from("leave_balances")
-    .upsert(
-      { personnel_id: personnelId, year, entitled_days: open.entitled_days, carried_days: open.carried_days, used_days: 0, metadata: { ...open.metadata, reason } },
-      { onConflict: "personnel_id,year", ignoreDuplicates: true },
-    );
+/** İzin değişince bakiyenin görüldüğü tüm ekranlar (İzin Yönetimi, personel / müşteri Yıllık İzinler, proje izinleri) */
+function revalidateLeaves() {
+  revalidatePath("/izinler", "layout");
+  revalidatePath("/personel", "layout");
+  revalidatePath("/projeler", "layout");
+  revalidatePath("/merkez/personel", "layout");
 }
 
 /**
@@ -108,11 +88,11 @@ export async function createLeaveRecord(values: LeaveRecordDocValues): Promise<A
       return { error: pgMessage(error) };
     }
 
-    // 3) yıllık izin bakiyesi (yoksa yasal hakla açılır)
-    if (leaveDeducts(d.leave_type)) await ensureAnnualBalance(supabase, personnel_id, d.start_date);
+    // 3) yıllık izin bakiyesi: o yılın satırı yoksa açılır, sonraki yılların devreden günü yeniden hesaplanır
+    //    (geçmiş yıla girilen izin bu yılın kalanından da düşer)
+    if (leaveDeducts(d.leave_type)) await syncLeaveBalances({ personnelIds: [personnel_id] });
 
-    revalidatePath("/izinler");
-    revalidatePath("/izinler/ekle"); // formdaki "kalan izin" kutusu güncel olsun
+    revalidateLeaves();
     return { ok: true, message: document_id ? "İzin ve imzalı evrak kaydedildi." : "İzin kaydedildi." };
   });
 }
@@ -122,8 +102,11 @@ export async function deleteLeaveRecord(fd: FormData): Promise<void> {
   const id = str(fd, "id");
   if (!id || !UUID.test(id)) return;
   const supabase = await createClient();
-  await supabase.from("leave_records").delete().eq("id", id);
-  revalidatePath("/izinler");
+  const { data } = await supabase.from("leave_records").delete().eq("id", id).select("personnel_id, leave_type");
+  // silinen yıllık izin, o yılın ve sonraki yılların kalanına geri eklenir
+  const del = (data ?? []).filter((r) => leaveDeducts(r.leave_type as string)).map((r) => r.personnel_id as string);
+  if (del.length) await syncLeaveBalances({ personnelIds: del });
+  revalidateLeaves();
 }
 
 /** İzin evrakı: dosya zaten Storage'a yüklendi; belge kaydını oluşturup izne bağlar. */
@@ -180,11 +163,11 @@ export async function updateLeaveDays(input: { id: string; days: string | number
     const days = dayNum(input.days, 365);
     if (days === null || days < 0.5) return { error: "Gün sayısı 0,5 ile 365 arasında olmalı." };
     const supabase = await createClient();
-    const { data, error } = await supabase.from("leave_records").update({ days }).eq("id", input.id).select("id");
+    const { data, error } = await supabase.from("leave_records").update({ days }).eq("id", input.id).select("id, personnel_id, leave_type");
     if (error) return { error: pgMessage(error) };
     if (!data?.length) return { error: "İzin kaydı bulunamadı veya değiştirme yetkiniz yok." };
-    revalidatePath("/izinler", "layout");
-    revalidatePath("/personel", "layout");
+    if (leaveDeducts(data[0].leave_type as string)) await syncLeaveBalances({ personnelIds: [data[0].personnel_id as string] });
+    revalidateLeaves();
     return { ok: true, message: "Gün sayısı güncellendi." };
   });
 }
@@ -207,7 +190,7 @@ export async function updateLeaveBalance(input: {
     const note = String(input.note ?? "").trim().slice(0, 200);
 
     const supabase = await createClient();
-    const { data: row } = await supabase.from("leave_balances").select("metadata").eq("id", input.id).maybeSingle();
+    const { data: row } = await supabase.from("leave_balances").select("personnel_id, metadata").eq("id", input.id).maybeSingle();
     if (!row) return { error: "Bakiye bulunamadı." };
     const metadata = {
       ...((row.metadata as Record<string, unknown> | null) ?? {}),
@@ -224,8 +207,9 @@ export async function updateLeaveBalance(input: {
       .select("id");
     if (error) return { error: pgMessage(error) };
     if (!data?.length) return { error: "Bakiye değiştirilemedi (yetki)." };
-    revalidatePath("/izinler", "layout");
-    revalidatePath("/personel", "layout");
+    // geçmiş bir yıl düzeltildiyse sonraki (otomatik) yılların devreden günü buna göre yeniden hesaplanır
+    await syncLeaveBalances({ personnelIds: [row.personnel_id as string] });
+    revalidateLeaves();
     return { ok: true, message: "Bakiye güncellendi." };
   });
 }

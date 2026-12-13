@@ -5,7 +5,7 @@
 import { useState } from "react";
 import { router, type Href } from "expo-router";
 import { Pressable, Text, TextInput, View } from "react-native";
-import { Search, Trash2 } from "lucide-react-native";
+import { Search } from "lucide-react-native";
 import type { IzinlerData } from "@/lib/loaders/operasyon-izinler";
 import { pageHref } from "@/lib/paging";
 import { LEAVE_TYPE_LABELS, formatDate, formatNumber } from "@/lib/format";
@@ -15,7 +15,7 @@ import { Pagination } from "~/components/pagination";
 import { Cell, Row } from "~/components/table";
 import { Ikon } from "~/components/icon";
 import { Badge, Card, CardHeader, EmptyState, Table, btn, btnText, cn, inputCls, td, tdNum } from "~/components/ui";
-import { Bag, Ekran, EylemDugmesi, useArama, useBaslik, type SP } from "~/components/operasyon/ortak";
+import { Bag, DeleteDocButton, Ekran, useArama, useBaslik, type SP } from "~/components/operasyon/ortak";
 import { LeaveDocCell } from "~/components/operasyon/izinler/evrak-hucresi";
 import { LeaveBalanceEdit, LeaveDaysEdit } from "~/components/operasyon/izinler/duzelt";
 import { useVeri } from "~/lib/use-veri";
@@ -35,7 +35,8 @@ export default function Izinler() {
 }
 
 function IzinlerEkrani({ data, sp, reload }: { data: IzinlerData; sp: SP; reload: () => void }) {
-  const { year, projects, manage, records, total, balances, bTotal, keep } = data;
+  const { year, fromYear, projects, manage, records, total, balances, bTotal, keep } = data;
+  const range = fromYear === year ? String(year) : `${fromYear}–${year}`;
   const projectId = data.projectId ?? undefined;
   const name = data.name ?? undefined;
   const type = data.type ?? undefined;
@@ -51,7 +52,8 @@ function IzinlerEkrani({ data, sp, reload }: { data: IzinlerData; sp: SP; reload
         fields={[
           { name: "proje", label: "Proje", value: projectId, all: "Tüm projeler", options: projects },
           { name: "ad", label: "Ad Soyad", kind: "text", value: name, placeholder: "Personel adı…" },
-          { name: "yil", label: "Yıl", value: String(year), options: yearOptions() },
+          { name: "yil1", label: "Yıldan", value: String(fromYear), options: yearOptions(12) },
+          { name: "yil2", label: "Yıla", value: String(year), options: yearOptions(12) },
           { name: "tur", label: "İzin türü", value: type, all: "Tümü", options: LEAVE_TYPE_INFO.map((t) => ({ value: t.code, label: t.label })) },
           { name: "evrak", label: "Evrak", value: evrak, all: "Tümü", options: [{ value: "var", label: "Evrakı var" }, { value: "yok", label: "Evrakı yok" }] },
         ]}
@@ -59,10 +61,13 @@ function IzinlerEkrani({ data, sp, reload }: { data: IzinlerData; sp: SP; reload
 
       <View className="gap-6">
         <Card>
-          <CardHeader title={`${year} izin kayıtları`} description={`${total} kayıt · kayıtlar tek satırda gösterilir`} />
+          <CardHeader
+            title={`${range} izin kayıtları`}
+            description={`${total} kayıt · kayıtlar tek satırda gösterilir${fromYear !== year ? ` · kalan izin ${year} sonu itibarıyla` : ""}`}
+          />
           {records.length === 0 ? (
             <EmptyState
-              title={name || type || evrak || isUuid(projectId) ? "Filtrelere uyan izin kaydı yok" : "Bu yıl için izin kaydı yok"}
+              title={name || type || evrak || isUuid(projectId) ? "Filtrelere uyan izin kaydı yok" : fromYear !== year ? "Bu yıllarda izin kaydı yok" : "Bu yıl için izin kaydı yok"}
               description={manage ? "“İzin evrakı ekle” sekmesinden izin ve imzalı evrakı birlikte kaydedebilirsiniz." : undefined}
             />
           ) : (
@@ -105,15 +110,19 @@ function IzinlerEkrani({ data, sp, reload }: { data: IzinlerData; sp: SP; reload
                       </Cell>
                       {manage && (
                         <Cell className={td}>
-                          <EylemDugmesi
+                          <DeleteDocButton
+                            id={r.id}
+                            title={`${r.personnel?.full_name ?? "Personel"} — ${LEAVE_TYPE_LABELS[r.leave_type] ?? "İzin"} (${formatDate(r.start_date)})`}
+                            back="/izinler"
                             ad="leaves.deleteLeaveRecord"
-                            alanlar={{ id: r.id }}
-                            aria-label="İzin kaydını sil"
+                            compact
                             onDone={reload}
-                            className="self-start rounded-lg p-1.5 text-muted hover:bg-danger-soft hover:text-danger"
-                          >
-                            <Ikon icon={Trash2} className="size-4 text-muted" />
-                          </EylemDugmesi>
+                            confirm={{
+                              title: "İzin kaydı silinsin mi?",
+                              description: `${r.personnel?.full_name ?? "Personel"} · ${LEAVE_TYPE_LABELS[r.leave_type] ?? r.leave_type} · ${formatDate(r.start_date)} – ${formatDate(r.end_date)} · ${formatNumber(r.days)} gün. ${deducts ? "Silinen günler yıllık izin bakiyesine geri eklenir. " : ""}Bağlı evrak silinmez. Bu işlem geri alınamaz.`,
+                              confirmLabel: "Sil",
+                            }}
+                          />
                         </Cell>
                       )}
                     </Row>

@@ -52,7 +52,17 @@ export async function loadIzinler({ searchParams }: Ctx) {
   // otomatik bakiyeler bugünkü kıdem / yaşa göre güncel olsun (yıldönümü, 50 yaş kuralı); elle düzeltilenlere dokunmaz
   await syncLeaveBalances();
   const sp = spRecord(searchParams);
-  const year = Number(str1(sp.yil) ?? new Date().getFullYear());
+  // Yıl aralığı (yil1–yil2; eski adreslerde tek "yil"). Kayıtlar aralıktaki tüm izinler; bakiye ve kalan izin
+  // aralığın SON yılına göre gösterilir (devreden, önceki yılların kullanımını içerir).
+  const thisYear = new Date().getFullYear();
+  const yearOf = (v: string | undefined) => {
+    const n = Number(v);
+    return Number.isInteger(n) && n >= 2000 && n <= 2100 ? n : null;
+  };
+  const single = yearOf(str1(sp.yil));
+  let fromYear = yearOf(str1(sp.yil1)) ?? single ?? thisYear;
+  let year = yearOf(str1(sp.yil2)) ?? single ?? thisYear;
+  if (fromYear > year) [fromYear, year] = [year, fromYear];
   const projectId = str1(sp.proje);
   const name = str1(sp.ad)?.replace(/[%_*,()]/g, "").trim() || undefined;
   const type = LEAVE_TYPE_INFO.some((t) => t.code === str1(sp.tur)) ? str1(sp.tur) : undefined;
@@ -72,7 +82,7 @@ export async function loadIzinler({ searchParams }: Ctx) {
       `id, personnel_id, project_id, leave_type, start_date, end_date, return_date, days, note, document_id, ${name ? "personnel!inner(full_name)" : "personnel(full_name)"}, projects(name)`,
       { count: "exact" },
     )
-    .gte("start_date", `${year}-01-01`).lte("start_date", `${year}-12-31`)
+    .gte("start_date", `${fromYear}-01-01`).lte("start_date", `${year}-12-31`)
     .order("start_date", { ascending: false })
     .order("created_at", { ascending: false })
     .range(from, to);
@@ -134,6 +144,8 @@ export async function loadIzinler({ searchParams }: Ctx) {
 
   return {
     year,
+    /** aralığın ilk yılı (tek yıl seçiliyse year ile aynı) */
+    fromYear,
     projectId: projectId ?? null,
     name: name ?? null,
     type: type ?? null,

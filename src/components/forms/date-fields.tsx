@@ -10,6 +10,8 @@ import { Shell, control } from "@/components/forms/form";
 import { CALENDAR_CLASSES, fmtDay, toDate, toStr } from "@/components/calendar-styles";
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
+/** Ay ve yıl açılır listesi: geçmiş yıllara (ör. eski izinler, işe giriş tarihi) tek tıkla gidilir. */
+const YEAR_NAV = { captionLayout: "dropdown", startMonth: new Date(1950, 0), endMonth: new Date(new Date().getFullYear() + 2, 11) } as const;
 const opts = { shouldDirty: true, shouldValidate: true } as const;
 
 /** Tetikleyici kutu + açılır takvim; dışarı tıklayınca veya Esc ile kapanır. */
@@ -91,6 +93,7 @@ export function DateField({
         <DayPicker
           mode="single"
           locale={tr}
+          {...YEAR_NAV}
           defaultMonth={ok ? toDate(value) : undefined}
           selected={ok ? toDate(value) : undefined}
           onSelect={(_, day) => {
@@ -171,6 +174,7 @@ export function DateRangeFormField({
         <DayPicker
           mode="range"
           locale={tr}
+          {...YEAR_NAV}
           numberOfMonths={months}
           defaultMonth={has ? toDate(from) : undefined}
           selected={shown}

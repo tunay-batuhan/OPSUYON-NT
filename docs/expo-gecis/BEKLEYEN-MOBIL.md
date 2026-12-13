@@ -29,3 +29,19 @@ kenar rengiyle belli. Android versionCode 4'te var, iOS'ta build 6'dan sonraki s
 
 Test: herhangi bir formda kutuya dokunun: kenar maviye döner, yazı soldan boşluklu başlar; aranabilir seçimde yazı
 büyütecin üstüne binmez.
+
+## 3. İzin Yönetimi: yıl aralığı, silme onayı, takvimde yıl geçişi (2026-12-13) · iOS + Android
+
+Bakiye hesabı sunucuda (web canlıya alınınca telefonda da hemen geçerli): işe girişten bu yana her yıl kazanılan hak
+birikir (2023 girişte 3 yıl), 50 / 18 yaş kuralında kıdem yılının BAŞINDAKİ yaş esas (49 yaşında giren ilk yıl 14,
+sonra 20), geçmiş yıla girilen / silinen izin bu yılın kalanına hemen yansır; Proje › İzinler'de kalan artık girilen
+izinleri de düşer. Telefon sürümünü bekleyenler yalnız şu ekran değişiklikleri:
+- İzin Yönetimi'nde tek "Yıl" yerine "Yıldan" ve "Yıla" (kayıtlar aralıkta, bakiye ve kalan aralığın son yılına göre).
+- İzin kaydını silerken onay penceresi (kişi, tür, tarih, gün; "Silinen günler bakiyeye geri eklenir").
+- Takvimde ay oklarının yanında "önceki yıl / sonraki yıl" çift okları (geçmiş yıl izni girmek için).
+
+Test (merkez hesabıyla):
+- İzin Yönetimi › Yıldan 2025, Yıla 2026 › Uygula: başlık "2025–2026 izin kayıtları", her iki yılın izinleri listede.
+- İzin evrakı ekle › İzin başlangıç takvimi › çift okla 2025'e gidin, bir gün seçin, yıllık izin kaydedin: İzin
+  kayıtlarında o kişinin bu yılki kalan izni o kadar azalır.
+- Kaydın çöp kutusu: onay penceresi çıkar; "Vazgeç" bir şey yapmaz, "Sil" kaydı siler ve kalan izin geri artar.

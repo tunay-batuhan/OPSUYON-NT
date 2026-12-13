@@ -1,12 +1,13 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Search, Trash2 } from "lucide-react";
+import { Search } from "lucide-react";
 import { Badge, Card, CardHeader, EmptyState, Table, btn, cn, inputCls, td, tdNum } from "@/components/ui";
 import { NavForm } from "@/components/nav-progress";
 import { FilterBar, yearOptions } from "@/components/filter-bar";
 import { Pagination } from "@/components/pagination";
 import { LeaveDocCell } from "@/components/forms/leave-forms";
 import { LeaveBalanceEdit, LeaveDaysEdit } from "@/components/leave-edit";
+import { DeleteDocButton } from "@/components/delete-doc-button";
 import { isUuid } from "@/lib/lookups";
 import { pageHref } from "@/lib/paging";
 import { LEAVE_TYPE_LABELS, formatDate, formatNumber } from "@/lib/format";
@@ -21,7 +22,8 @@ export const metadata: Metadata = { title: "İzin Yönetimi" };
 export default async function LeavesAllPage({ searchParams }: PageProps<"/izinler">) {
   const sp = await searchParams;
   const data = await loadIzinler({ params: [], searchParams: toSearchParams(sp) });
-  const { year, projects, manage, records, total, balances, bTotal, keep } = data;
+  const { year, fromYear, projects, manage, records, total, balances, bTotal, keep } = data;
+  const range = fromYear === year ? String(year) : `${fromYear}–${year}`;
   const projectId = data.projectId ?? undefined;
   const name = data.name ?? undefined;
   const type = data.type ?? undefined;
@@ -37,7 +39,8 @@ export default async function LeavesAllPage({ searchParams }: PageProps<"/izinle
         fields={[
           { name: "proje", label: "Proje", value: projectId, all: "Tüm projeler", options: projects },
           { name: "ad", label: "Ad Soyad", kind: "text", value: name, placeholder: "Personel adı…" },
-          { name: "yil", label: "Yıl", value: String(year), options: yearOptions() },
+          { name: "yil1", label: "Yıldan", value: String(fromYear), options: yearOptions(12) },
+          { name: "yil2", label: "Yıla", value: String(year), options: yearOptions(12) },
           { name: "tur", label: "İzin türü", value: type, all: "Tümü", options: LEAVE_TYPE_INFO.map((t) => ({ value: t.code, label: t.label })) },
           { name: "evrak", label: "Evrak", value: evrak, all: "Tümü", options: [{ value: "var", label: "Evrakı var" }, { value: "yok", label: "Evrakı yok" }] },
         ]}
@@ -45,10 +48,13 @@ export default async function LeavesAllPage({ searchParams }: PageProps<"/izinle
 
       <div className="space-y-6">
         <Card>
-          <CardHeader title={`${year} izin kayıtları`} description={`${total} kayıt · kayıtlar tek satırda gösterilir`} />
+          <CardHeader
+            title={`${range} izin kayıtları`}
+            description={`${total} kayıt · kayıtlar tek satırda gösterilir${fromYear !== year ? ` · kalan izin ${year} sonu itibarıyla` : ""}`}
+          />
           {records.length === 0 ? (
             <EmptyState
-              title={name || type || evrak || isUuid(projectId) ? "Filtrelere uyan izin kaydı yok" : "Bu yıl için izin kaydı yok"}
+              title={name || type || evrak || isUuid(projectId) ? "Filtrelere uyan izin kaydı yok" : fromYear !== year ? "Bu yıllarda izin kaydı yok" : "Bu yıl için izin kaydı yok"}
               description={manage ? "“İzin evrakı ekle” sekmesinden izin ve imzalı evrakı birlikte kaydedebilirsiniz." : undefined}
             />
           ) : (
@@ -78,10 +84,18 @@ export default async function LeavesAllPage({ searchParams }: PageProps<"/izinle
                       <td className={td}><LeaveDocCell recordId={r.id} projectId={r.project_id} documentId={r.document_id} canManage={manage} /></td>
                       {manage && (
                         <td className={td}>
-                          <form action={deleteLeaveRecord}>
-                            <input type="hidden" name="id" value={r.id} />
-                            <button className="rounded-lg p-1.5 text-muted hover:bg-danger-soft hover:text-danger" aria-label="İzin kaydını sil"><Trash2 className="size-4" aria-hidden /></button>
-                          </form>
+                          <DeleteDocButton
+                            id={r.id}
+                            title={`${r.personnel?.full_name ?? "Personel"} — ${LEAVE_TYPE_LABELS[r.leave_type] ?? "İzin"} (${formatDate(r.start_date)})`}
+                            back="/izinler"
+                            action={deleteLeaveRecord}
+                            compact
+                            confirm={{
+                              title: "İzin kaydı silinsin mi?",
+                              description: `${r.personnel?.full_name ?? "Personel"} · ${LEAVE_TYPE_LABELS[r.leave_type] ?? r.leave_type} · ${formatDate(r.start_date)} – ${formatDate(r.end_date)} · ${formatNumber(r.days)} gün. ${deducts ? "Silinen günler yıllık izin bakiyesine geri eklenir. " : ""}Bağlı evrak silinmez. Bu işlem geri alınamaz.`,
+                              confirmLabel: "Sil",
+                            }}
+                          />
                         </td>
                       )}
                     </tr>

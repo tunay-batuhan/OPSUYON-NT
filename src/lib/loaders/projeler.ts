@@ -13,6 +13,7 @@ import { MONTHS, isoDayInTurkey } from "@/lib/format";
 import { str1 } from "@/lib/lookups";
 import { PAGE_SIZE, pageCount, pageHref, pagingFrom } from "@/lib/paging";
 import { IMPORT_DEFS } from "@/lib/import/defs";
+import { syncLeaveBalances } from "@/lib/leave-balance";
 import type { DocumentCategory, DocumentRow, Project, StatementRow } from "@/lib/types";
 
 type Ctx = { params: string[]; searchParams: URLSearchParams };
@@ -548,16 +549,35 @@ export async function loadProjectLeaves({ params: [id], searchParams }: Ctx) {
     .map((a) => a.personnel)
     .filter((p): p is { id: string; full_name: string } => Boolean(p));
 
-  const { data } = people.length
-    ? await supabase
-        .from("leave_balances")
-        .select("id, year, entitled_days, carried_days, used_days, remaining_days, personnel(full_name)")
-        .in("personnel_id", people.map((p) => p.id))
-        .eq("year", year)
-    : { data: [] };
-  const rows = ((data ?? []) as unknown as LeaveRow[]).sort((a, b) =>
-    (a.personnel?.full_name ?? "").localeCompare(b.personnel?.full_name ?? "", "tr"),
-  );
+  const ids = people.map((p) => p.id);
+  // bakiyeler güncel kıdem / yaş ve girilen (geçmiş yıllar dahil) izinlere göre yeniden hesaplanır
+  if (ids.length) await syncLeaveBalances({ personnelIds: ids }).catch(() => 0);
+  const [{ data }, { data: recs }] = ids.length
+    ? await Promise.all([
+        supabase
+          .from("leave_balances")
+          .select("id, personnel_id, year, entitled_days, carried_days, used_days, remaining_days, personnel(full_name)")
+          .in("personnel_id", ids)
+          .eq("year", year),
+        supabase
+          .from("leave_records")
+          .select("personnel_id, days")
+          .eq("leave_type", "yillik")
+          .in("personnel_id", ids)
+          .gte("start_date", `${year}-01-01`)
+          .lte("start_date", `${year}-12-31`)
+          .limit(5000),
+      ])
+    : [{ data: [] }, { data: [] }];
+  // Kullanılan / kalan, o yıl kaydedilmiş yıllık izinleri de içerir (İzin Yönetimi ve Yıllık İzinler ile aynı hesap)
+  const recorded = new Map<string, number>();
+  for (const r of (recs ?? []) as { personnel_id: string; days: number }[]) recorded.set(r.personnel_id, (recorded.get(r.personnel_id) ?? 0) + Number(r.days));
+  const rows = ((data ?? []) as unknown as (LeaveRow & { personnel_id: string })[])
+    .map(({ personnel_id, ...r }) => {
+      const rec = recorded.get(personnel_id) ?? 0;
+      return { ...r, used_days: Number(r.used_days) + rec, remaining_days: Number(r.remaining_days) - rec };
+    })
+    .sort((a, b) => (a.personnel?.full_name ?? "").localeCompare(b.personnel?.full_name ?? "", "tr"));
   const thisYear = new Date().getFullYear();
 
   return {

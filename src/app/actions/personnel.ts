@@ -7,8 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { guard, nul, pgMessage, validate } from "@/lib/form";
 import { formatDate, isoDayInTurkey } from "@/lib/format";
 import { normalizeIban, toNumber } from "@/lib/parse";
-import { legalAnnualLeaveDays } from "@/lib/leave-law";
-import { openingLeaveBalance } from "@/lib/leave-balance";
+import { syncLeaveBalances } from "@/lib/leave-balance";
 import {
   assignSchema, leaveSchema, timesheetSchema,
   type AssignValues, type LeaveValues, type TimesheetValues,
@@ -64,20 +63,11 @@ export async function createPersonnel(values: PersonnelCreateValues): Promise<Ac
       .single();
     if (error) return { error: pgMessage(error) };
 
-    // İşe giriş tarihi varsa bu yılın yasal yıllık izin hakkı bakiyeye yazılır; önceki yıldönümlerinde biriken hak
-    // (ör. 2022 girişte 3 × 14 gün) "devreden" olur, toplam = işe girişten bu yana hak edilen.
-    // Yetki (leaves.manage) yoksa ya da hata olursa sessizce geçilir; personel kaydı yine başarılı sayılır.
+    // İşe giriş tarihi varsa yıllık izin bakiyesi açılır: işe girişten bu yana her yıldönümünde (o günkü yaşa göre,
+    // 50 yaş kuralı dahil) kazanılan hak birikir (ör. 2023 girişte 3 × 14 gün). Hata olursa personel kaydı yine başarılı.
     if (d.hire_date) {
       try {
-        const now = new Date();
-        const { reason } = legalAnnualLeaveDays(d.hire_date, nul(d.birth_date), now);
-        const open = await openingLeaveBalance(supabase, data.id, now.getFullYear(), d.hire_date, nul(d.birth_date), now);
-        await supabase
-          .from("leave_balances")
-          .upsert(
-            { personnel_id: data.id, year: now.getFullYear(), entitled_days: open.entitled_days, carried_days: open.carried_days, metadata: { ...open.metadata, reason } },
-            { onConflict: "personnel_id,year" },
-          );
+        await syncLeaveBalances({ personnelIds: [data.id as string] });
       } catch {
         /* izin bakiyesi isteğe bağlı */
       }
@@ -224,7 +214,10 @@ export async function upsertLeaveBalance(values: LeaveValues): Promise<ActionSta
       { onConflict: "personnel_id,year" },
     );
     if (error) return { error: pgMessage(error) };
+    // sonraki (otomatik) yılların devreden günü bu satırdan zincirlenir
+    await syncLeaveBalances({ personnelIds: [d.personnel_id] }).catch(() => 0);
     revalidatePath(`/projeler/${d.project_id}/izinler`);
+    revalidatePath("/izinler", "layout");
     return { ok: true, message: "İzin bakiyesi kaydedildi." };
   });
 }
@@ -280,26 +273,12 @@ export async function updatePersonnel(values: PersonnelEditValues): Promise<Acti
       );
       if (pErr) return { error: pgMessage(pErr) };
     }
-    // İşe giriş tarihi değiştiyse bu yılın OTOMATİK açılmış izin bakiyesi yeni tarihe göre yeniden hesaplanır
-    // (elle girilmiş / düzeltilmiş bakiyeye dokunulmaz).
-    const hire = nul(d.hire_date);
-    if (hire && hire !== (cur?.hire_date ?? null)) {
-      try {
-        const now = new Date();
-        const year = now.getFullYear();
-        const { data: bal } = await supabase.from("leave_balances").select("id, metadata").eq("personnel_id", d.id).eq("year", year).maybeSingle();
-        if (bal && (bal.metadata as { manual?: boolean } | null)?.manual !== true) {
-          const { reason } = legalAnnualLeaveDays(hire, nul(d.birth_date), now);
-          const open = await openingLeaveBalance(supabase, d.id, year, hire, nul(d.birth_date), now);
-          await supabase
-            .from("leave_balances")
-            .update({ entitled_days: open.entitled_days, carried_days: open.carried_days, metadata: { ...open.metadata, reason } })
-            .eq("id", bal.id);
-        }
-      } catch {
-        /* izin bakiyesi isteğe bağlı (yetki yoksa geçilir) */
-      }
-      revalidatePath("/izinler", "layout");
+    // İşe giriş ya da doğum tarihi değiştiyse OTOMATİK izin bakiyeleri yeniden hesaplanır (kıdem / 50 yaş kuralı);
+    // elle girilmiş / düzeltilmiş yıllara dokunulmaz.
+    try {
+      if (await syncLeaveBalances({ personnelIds: [d.id] })) revalidatePath("/izinler", "layout");
+    } catch {
+      /* izin bakiyesi isteğe bağlı */
     }
     revalidatePath("/merkez/personel");
     revalidatePath(`/merkez/personel/${d.id}`, "layout");

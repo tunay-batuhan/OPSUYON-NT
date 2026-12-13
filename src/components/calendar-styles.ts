@@ -6,7 +6,11 @@ export const CALENDAR_CLASSES: DayPickerProps["classNames"] = {
   months: "flex flex-col gap-4 md:flex-row",
   month: "space-y-2",
   month_caption: "flex h-8 items-center px-1",
-  caption_label: "text-sm font-semibold capitalize",
+  caption_label: "inline-flex items-center gap-0.5 text-sm font-semibold capitalize",
+  // captionLayout="dropdown": görünmez <select> etiketin üstünde durur; tıklayınca ay / yıl listesi açılır
+  dropdowns: "flex items-center gap-1",
+  dropdown_root: "relative inline-flex items-center rounded-lg px-1.5 py-1 hover:bg-surface-2 has-focus-visible:ring-2 has-focus-visible:ring-brand/30",
+  dropdown: "absolute inset-0 z-10 w-full cursor-pointer appearance-none opacity-0",
   nav: "absolute right-0 top-0 z-10 flex gap-1",
   button_previous: "grid size-8 place-items-center rounded-lg text-fg hover:bg-surface-2 disabled:opacity-30",
   button_next: "grid size-8 place-items-center rounded-lg text-fg hover:bg-surface-2 disabled:opacity-30",

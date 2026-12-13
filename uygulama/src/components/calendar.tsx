@@ -3,10 +3,10 @@
  * (date-range-field) ve form tarih alanları ortak kullanır.
  *  - Hafta pazartesi başlar, Türkçe ay / gün adları.
  *  - Gün düğmesinin adı react-day-picker'daki gibi uzun tarihtir: "4 Aralık 2026 Cuma" (bugün: "Bugün, …").
- *  - Ay geçişi: "Önceki aya git" / "Sonraki aya git".
+ *  - Ay geçişi: "Önceki aya git" / "Sonraki aya git"; yıl geçişi (geçmiş yıl izinleri için): "Önceki yıla git" / "Sonraki yıla git".
  */
 import { Pressable, Text, View, type Role } from "react-native";
-import { ChevronLeft, ChevronRight } from "lucide-react-native";
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react-native";
 import { cn } from "./cn";
 import { Ikon } from "./icon";
 
@@ -71,9 +71,15 @@ export function Calendar({
   const months = Array.from({ length: numberOfMonths }, (_, i) => addMonths(month, i));
   const canPrev = !min || addMonths(month, -1).slice(0, 7) >= min.slice(0, 7);
   const canNext = !max || addMonths(month, numberOfMonths).slice(0, 7) <= max.slice(0, 7);
+  const canPrevYear = !min || addMonths(month, -12).slice(0, 7) >= min.slice(0, 7);
+  const canNextYear = !max || addMonths(month, numberOfMonths + 11).slice(0, 7) <= max.slice(0, 7);
+  const navBtn = (ok: boolean) => cn("flex size-8 items-center justify-center rounded-lg text-fg hover:bg-surface-2", !ok && "opacity-30");
   return (
     <View className="relative">
       <View className="absolute right-0 top-0 z-10 flex flex-row gap-1">
+        <Pressable role="button" aria-label="Önceki yıla git" disabled={!canPrevYear} onPress={() => onMonthChange(addMonths(month, -12))} className={navBtn(canPrevYear)}>
+          <Ikon icon={ChevronsLeft} className="size-4 text-fg" />
+        </Pressable>
         <Pressable
           role="button"
           aria-label="Önceki aya git"
@@ -91,6 +97,9 @@ export function Calendar({
           className={cn("flex size-8 items-center justify-center rounded-lg text-fg hover:bg-surface-2", !canNext && "opacity-30")}
         >
           <Ikon icon={ChevronRight} className="size-4 text-fg" />
+        </Pressable>
+        <Pressable role="button" aria-label="Sonraki yıla git" disabled={!canNextYear} onPress={() => onMonthChange(addMonths(month, 12))} className={navBtn(canNextYear)}>
+          <Ikon icon={ChevronsRight} className="size-4 text-fg" />
         </Pressable>
       </View>
       <View className="flex flex-col gap-4 md:flex-row">
