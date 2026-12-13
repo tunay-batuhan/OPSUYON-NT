@@ -30,27 +30,20 @@ export function tenureLabel(hireDate: string | null | undefined, at: Date = new 
   return [y ? `${y} yıl` : "", mo ? `${mo} ay` : ""].filter(Boolean).join(" ") || "1 aydan az";
 }
 
-/** Kıdem yılının başladığı gün: `at` tarihinden önceki son işe giriş yıldönümü (ilk yılda işe giriş günü). */
-export function serviceYearStart(hireDate: string, at: Date = new Date()): Date {
-  const start = new Date(hireDate);
-  start.setFullYear(start.getFullYear() + yearsBetween(hireDate, at));
-  return start;
-}
-
 /**
- * `at` tarihindeki kıdeme göre yıllık izin günü. 18 yaş altı / 50 yaş üstü kuralında yaş, hakkın kazanıldığı kıdem
- * yılının BAŞINDAKİ yaştır (merkez kararı, 13 Aralık): 49 yaşında işe giren ilk yıl 14, 50 yaşında başladığı yıl 20 gün.
- * `ageAt` verilirse yaş o tarihe göre alınır.
+ * `at` tarihindeki kıdeme göre yıllık izin günü. 18 yaş altı / 50 yaş üstü kuralında yaş, hakkın DOĞDUĞU gündeki
+ * (kıdem yıldönümündeki) yaştır: yıl dolmadan hak doğmaz, yıl dolduğunda 50 yaşındaysa 20 gün (merkez kararı,
+ * 13 Aralık). Örn. 01.09.2023 girişli, 10.05.1974 doğumlu: 01.09.2024'te 50 yaşında → ilk yıldan itibaren 20 gün.
  */
 export function legalAnnualLeaveDays(
-  hireDate: string | null | undefined, birthDate: string | null | undefined, at: Date = new Date(), ageAt?: Date,
+  hireDate: string | null | undefined, birthDate: string | null | undefined, at: Date = new Date(),
 ): { days: number; reason: string } {
   if (!hireDate) return { days: 0, reason: "İşe giriş tarihi girilmedi" };
   const tenure = yearsBetween(hireDate, at);
   if (tenure < 1) return { days: 0, reason: "1 yıl dolmadan yıllık izin hak edilmez (İş K. md. 53)" };
   let days = tenure > 15 || tenure === 15 ? 26 : tenure > 5 ? 20 : 14;
   let reason = tenure >= 15 ? "15 yıl ve üzeri kıdem: 26 gün" : tenure > 5 ? "5–15 yıl kıdem: 20 gün" : "1–5 yıl kıdem: 14 gün";
-  const age = ageOf(birthDate, ageAt ?? serviceYearStart(hireDate, at));
+  const age = ageOf(birthDate, at);
   if (age !== null && (age <= 18 || age >= 50) && days < 20) {
     days = 20;
     reason = `${age <= 18 ? "18 yaş ve altı" : "50 yaş ve üstü"}: en az 20 gün`;
@@ -61,8 +54,8 @@ export function legalAnnualLeaveDays(
 /**
  * İşe girişten `at` tarihine kadar BİRİKEN yasal yıllık izin: her kıdem yıldönümünde, o günkü kıdem ve yaşa göre hak
  * eklenir (İş K. md. 53; kullanılmayan yıllık izin yanmaz, sonraki yıla devreder). 2022'de işe giren biri 2026'da
- * 4 yıldönümü × 14 = 56 gün hak etmiştir. Yaş kuralında kıdem yılının başındaki yaş esas: 49 yaşında işe giren
- * ilk yıl 14, 50 yaşında başladığı yıldan itibaren 20 gün alır.
+ * 4 yıldönümü × 14 = 56 gün hak etmiştir. Yaş kuralında yıldönümündeki yaş esas: yıl dolduğunda 50 yaşındaysa
+ * o yılın hakkı 20 gün.
  *  - grants: her yıldönümünün takvim yılı ve o gün kazanılan gün
  *  - total: toplam biriken hak
  * Personelin geçmişte kullandığı izin sistemde yoksa düşülmez; merkez bakiyeyi elle düzeltir.
@@ -77,10 +70,8 @@ export function accruedAnnualLeave(
   for (let k = 1; k <= years && k <= 80; k++) {
     const anniversary = new Date(hire);
     anniversary.setFullYear(hire.getFullYear() + k);
-    // yaş, bu hakkın kazanıldığı kıdem yılının başında (bir önceki yıldönümünde / işe girişte)
-    const yearStart = new Date(hire);
-    yearStart.setFullYear(hire.getFullYear() + k - 1);
-    grants.push({ year: anniversary.getFullYear(), days: legalAnnualLeaveDays(hireDate, birthDate, anniversary, yearStart).days });
+    // kıdem ve yaş, hakkın doğduğu yıldönümü gününe göre
+    grants.push({ year: anniversary.getFullYear(), days: legalAnnualLeaveDays(hireDate, birthDate, anniversary).days });
   }
   const total = grants.reduce((s, g) => s + g.days, 0);
   // "4 yıl × 14 gün" ya da "5 yıl × 14 + 3 yıl × 20 gün"
@@ -116,11 +107,11 @@ export type LedgerYear = { year: number; entitled: number; carried: number; used
 
 /**
  * Yıllık izin defteri: işe giriş yılından `toYear`'a kadar her yıl
- *   hak edilen = o yıl içindeki kıdem yıldönümünde kazanılan yasal hak (kıdeme ve kıdem yılı başındaki yaşa göre; 50 yaş kuralı dahil),
+ *   hak edilen = o yıl içindeki kıdem yıldönümünde kazanılan yasal hak (yıldönümündeki kıdem ve yaşa göre; 50 yaş kuralı dahil),
  *   devreden   = önceki yılın yıl sonu kalanı (eksi olabilir: hak doğmadan kullanılan avans izin sonraki yıldan düşer),
  *   yıl sonu   = hak edilen + devreden − elle düşülen − o yıl kaydedilmiş yıllık izin günleri.
  * Elle girilmiş / düzeltilmiş (manual) yılın hak edilen / devreden / düşülen günleri olduğu gibi alınır; sonraki yıllar
- * o satırdan zincirlenir. Örn. 2023-09-01 girişli, 10.05.1974 doğumlu (işe girişte 49): 2024 14 + 2025 20 + 2026 20 = 54 gün.
+ * o satırdan zincirlenir. Örn. 2023-09-01 girişli, 10.05.1974 doğumlu: 2024 (yıl dolunca 50) 20 + 2025 20 + 2026 20 = 60 gün.
  */
 export function leaveLedger(
   hireDate: string | null | undefined, birthDate: string | null | undefined,

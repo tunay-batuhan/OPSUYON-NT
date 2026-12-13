@@ -14,7 +14,7 @@ export default async function LeaveAddPage() {
       <Card>
         <CardHeader
           title="İzin evrakı ekle"
-          description="Personeli ve izin türünü seçin, günü ve başlangıcı girin; son gün ve işe dönüş hesaplanır. Yıllık izinde hafta tatili sayılmaz (öneridir, günü elle değiştirebilirsiniz). Yıllık izin, kalan bakiyeden düşer."
+          description="Personeli ve izin türünü seçin, izin tarihlerini (başlangıç–son gün) seçin; gün ve işe dönüş hesaplanır. Yıllık izinde hafta tatili sayılmaz (öneridir, günü elle değiştirebilirsiniz). Yıllık izin, kalan bakiyeden düşer."
         />
         <LeaveRecordForm people={people} balances={balances} />
       </Card>

@@ -33,8 +33,8 @@ büyütecin üstüne binmez.
 ## 3. İzin Yönetimi: yıl aralığı, silme onayı, takvimde yıl geçişi (2026-12-13) · iOS + Android
 
 Bakiye hesabı sunucuda (web canlıya alınınca telefonda da hemen geçerli): işe girişten bu yana her yıl kazanılan hak
-birikir (2023 girişte 3 yıl), 50 / 18 yaş kuralında kıdem yılının BAŞINDAKİ yaş esas (49 yaşında giren ilk yıl 14,
-sonra 20), geçmiş yıla girilen / silinen izin bu yılın kalanına hemen yansır; Proje › İzinler'de kalan artık girilen
+birikir (2023 girişte 3 yıl), 50 / 18 yaş kuralında hakkın doğduğu yıldönümündeki yaş esas (yıl dolduğunda
+50 yaşındaysa 20 gün), geçmiş yıla girilen / silinen izin bu yılın kalanına hemen yansır; Proje › İzinler'de kalan artık girilen
 izinleri de düşer. Telefon sürümünü bekleyenler yalnız şu ekran değişiklikleri:
 - İzin Yönetimi'nde tek "Yıl" yerine "Yıldan" ve "Yıla" (kayıtlar aralıkta, bakiye ve kalan aralığın son yılına göre).
 - İzin kaydını silerken onay penceresi (kişi, tür, tarih, gün; "Silinen günler bakiyeye geri eklenir").
@@ -57,3 +57,6 @@ Test (merkez hesabıyla):
 - Evrak ekle › bir personel seçin: başlıkta "zorunlu x / y · toplam a / b tür yüklü", listede tüm kategoriler.
 - İzin evrakı ekle › Yıllık izin › Tarihleri elle değiştir › 2–15 Kasım seçin: Pazar tatilde 12 gün; hafta tatilini
   "Cumartesi ve Pazar" yapın: Gün kutusu 10 olur.
+- (aynı gün, ek) İzin evrakı ekle: tarih girişi tek aralık seçici ("İzin tarihleri": başlangıç–son gün). Ayrı "İzin
+  başlangıç" ve "Tarihleri elle değiştir" kalktı; Gün aralıktan, İşe dönüş son günden kendiliğinden dolar (ikisi de
+  düzeltilebilir). Test: Yıllık izin › 2–15 Kasım seçin: Gün 12, İşe dönüş 16.11; hafta tatili "Cumartesi ve Pazar" → 10.

@@ -6,7 +6,7 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useFormContext, useFormState, useWatch } from "react-hook-form";
-import { CalendarCheck, CheckCircle2, FileUp, Loader2, Pencil } from "lucide-react-native";
+import { CheckCircle2, FileUp, Loader2 } from "lucide-react-native";
 import type { ActionState } from "@/lib/action-types";
 import { EMPTY_FILE, leaveRecordDocSchema, type LeaveRecordDocValues } from "@/lib/schemas-ops";
 import { LEAVE_TYPE_INFO } from "@/lib/leave-law";
@@ -122,96 +122,48 @@ function Suggest() {
   return null;
 }
 
-const trDate = (iso: string) =>
-  new Intl.DateTimeFormat("tr-TR", { day: "2-digit", month: "2-digit", year: "numeric", weekday: "long", timeZone: "UTC" }).format(new Date(iso + "T00:00:00Z"));
-
 /** Gün alanı: yıllık izinde yarım gün (0,5) yazılabilir; öneri hafta tatili ve resmi tatilleri saymaz. */
 function DaysField() {
   const { working } = useRules();
   return (
     <TextField
       name="days" label="Gün (izin süresi)" required inputMode="decimal" suffix="gün" className="sm:col-span-2"
-      hint={working ? "Bakiyeden düşecek gün. Yarım gün için 0,5 yazın" : "İzin türünün yasal süresi önerilir (takvim günü)"}
+      hint={working ? "Aralıktan hesaplanır (hafta tatili sayılmaz). Yarım gün / resmi tatil için değiştirin; bakiyeden bu düşer" : "Aralıktan hesaplanır (takvim günü); değiştirebilirsiniz"}
     />
   );
 }
 
-/** Başlangıç + gün (otomatik) ya da elle aralık + işe dönüş. Tarihlerde hata varsa elle giriş kendiliğinden açılır. */
+/**
+ * İzin tarihleri tek aralık seçiciden (başlangıç + son gün); gün sayısı aralıktan hesaplanır (yıllık izinde hafta tatili
+ * ve resmi tatiller sayılmaz), işe dönüş son günden sonraki ilk çalışma günü olarak gelir. İkisi de düzeltilebilir.
+ */
 function LeaveDates() {
-  const { control, setValue, resetField } = useFormContext();
-  const { errors } = useFormState({ name: ["end_date", "return_date"] });
+  const { setValue } = useFormContext();
   const { rules } = useRules();
-  const [start, end, ret] = useWatch({ control, name: ["start_date", "end_date", "return_date"] }) as string[];
-  const [manual, setManual] = useState(false);
-  const open = manual || Boolean(errors.end_date || errors.return_date);
-
-  if (open) {
-    return (
-      <>
-        <DateRangeFormField
-          name="start_date"
-          nameTo="end_date"
-          label="İzin tarihleri"
-          required
-          className="sm:col-span-2"
-          hint="Başlangıç ve son gün; gün sayısı buradan önerilir"
-          onRange={(f, t) => {
-            const c = countLeaveDays(f, t, rules);
-            // tamamı tatile denk gelen aralıkta öneri 0 olur: gün alanı boş bırakılır, yönetici yazar
-            setValue("days", c && c.days > 0 ? dayStr(c.days) : "", { shouldDirty: true, shouldValidate: true });
-          }}
-        />
-        <View className="sm:col-span-2">
-          <DateField name="return_date" label="İşe dönüş tarihi" required align="right" hint="Son günden sonraki ilk çalışma günü gelir; değiştirebilirsiniz" />
-          <Pressable
-            role="button"
-            onPress={() => {
-              resetField("end_date", { defaultValue: "" });
-              resetField("return_date", { defaultValue: "" });
-              setManual(false);
-            }}
-            className="mt-1 self-start"
-          >
-            <Text className="text-xs font-medium text-brand hover:underline">Otomatik hesaplamaya dön</Text>
-          </Pressable>
-        </View>
-      </>
-    );
-  }
-  const ready = ISO.test(start ?? "") && ISO.test(end ?? "") && ISO.test(ret ?? "");
   return (
-    <>
-      <DateField name="start_date" label="İzin başlangıç" required className="sm:col-span-2" />
-      <View className="sm:col-span-2">
-        <Text className="mb-1.5 block text-sm font-medium text-fg">İzin bitişi ve işe dönüş</Text>
-        <View className="flex min-h-10 flex-row items-start gap-2 rounded-lg border border-dashed border-border bg-surface-2/50 px-3 py-2 text-sm">
-          {ready ? (
-            <>
-              <Ikon icon={CalendarCheck} className="mt-0.5 size-4 shrink-0 text-success" />
-              <Text className="shrink text-sm leading-relaxed text-fg">
-                <Text className="text-sm text-muted">Son gün:</Text> <Text className="text-sm font-medium text-fg">{trDate(end)}</Text>
-                {"\n"}
-                <Text className="text-sm text-muted">İşe dönüş:</Text> <Text className="text-sm font-medium text-fg">{trDate(ret)}</Text>
-              </Text>
-            </>
-          ) : (
-            <Text className="py-0.5 text-sm text-muted">Gün ve başlangıç girilince otomatik hesaplanır</Text>
-          )}
-        </View>
-        <View className="mt-1.5 flex flex-row flex-wrap items-center gap-1">
-          <Text className="text-xs text-muted">Otomatik hesaplanır.</Text>
-          <Pressable role="button" onPress={() => setManual(true)} className="inline-flex flex-row items-center gap-1">
-            <Ikon icon={Pencil} className="size-3 text-brand" />
-            <Text className="text-xs font-medium text-brand hover:underline">Tarihleri elle değiştir</Text>
-          </Pressable>
-        </View>
-      </View>
-    </>
+    <DateRangeFormField
+      name="start_date"
+      nameTo="end_date"
+      label="İzin tarihleri"
+      required
+      className="sm:col-span-2"
+      hint="Başlangıç ve son günü seçin; gün ve işe dönüş buradan hesaplanır"
+      onRange={(f, t) => {
+        const c = countLeaveDays(f, t, rules);
+        // tamamı tatile denk gelen aralıkta öneri 0 olur: gün alanı boş bırakılır, yönetici yazar
+        setValue("days", c && c.days > 0 ? dayStr(c.days) : "", { shouldDirty: true, shouldValidate: true });
+      }}
+    />
   );
 }
 
+/** İşe dönüş: son günden sonraki ilk çalışma günü önerilir; değiştirilebilir. */
+function ReturnDateField() {
+  return <DateField name="return_date" label="İşe dönüş tarihi" required align="right" className="sm:col-span-2" hint="Son günden sonraki ilk çalışma günü gelir; değiştirebilirsiniz" />;
+}
+
 /**
- * Yıllık izinde hafta tatili: gün ve tarihlerden ÖNCE seçilir (hangi günün izinden sayılmayacağı). Değişince son gün
+ * Yıllık izinde hafta tatili: tarihlerden ÖNCE seçilir (hangi günün izinden sayılmayacağı). Değişince son gün
  * öneriden yeniden hesaplanır; tarihler elle seçildiyse gün sayısı yeni kurala göre güncellenir.
  */
 function WeeklyRestField() {
@@ -272,7 +224,7 @@ function DayBreakdown() {
             )}
           </>
         ) : (
-          <Text className="text-sm text-muted">Gün ve başlangıç girilince hangi günlerin izinden sayılmadığı burada görünür.</Text>
+          <Text className="text-sm text-muted">İzin tarihleri seçilince hangi günlerin izinden sayılmadığı burada görünür.</Text>
         )}
         <Text className="mt-2 text-xs text-muted">
           Bu bir öneridir (hafta tatili yıllık izinden sayılmaz). Resmi tatile denk gelen günler için gün sayısını elle değiştirebilirsiniz; bakiyeden Gün alanındaki sayı düşer.
@@ -413,8 +365,9 @@ export function LeaveRecordForm({
           <LeaveTypeField className="sm:col-span-3" />
           <BalanceBox balances={balances} />
           <WeeklyRestField />
-          <DaysField />
           <LeaveDates />
+          <DaysField />
+          <ReturnDateField />
           <DayBreakdown />
           <TextField name="note" label="Not (isteğe bağlı)" className="sm:col-span-6" />
           <FileArea key={fileKey} />

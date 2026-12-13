@@ -14,7 +14,7 @@ export default function IzinEkle() {
         <Card>
           <CardHeader
             title="İzin evrakı ekle"
-            description="Personeli ve izin türünü seçin, günü ve başlangıcı girin; son gün ve işe dönüş hesaplanır. Yıllık izinde hafta tatili sayılmaz (öneridir, günü elle değiştirebilirsiniz). Yıllık izin, kalan bakiyeden düşer."
+            description="Personeli ve izin türünü seçin, izin tarihlerini (başlangıç–son gün) seçin; gün ve işe dönüş hesaplanır. Yıllık izinde hafta tatili sayılmaz (öneridir, günü elle değiştirebilirsiniz). Yıllık izin, kalan bakiyeden düşer."
           />
           {/* kayıttan sonra "kalan izin" kutusu güncel olsun (eski panelde revalidatePath("/izinler/ekle")) */}
           <LeaveRecordForm people={people} balances={balances} onSaved={() => void v.reload()} />
