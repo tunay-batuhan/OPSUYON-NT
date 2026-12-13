@@ -49,8 +49,9 @@ export default async function LeavesAllPage({ searchParams }: PageProps<"/izinle
       <div className="space-y-6">
         <Card>
           <CardHeader
-            title={`${range} izin kayıtları`}
+            title={`${range} izin kayıtları${data.personName ? ` — ${data.personName}` : ""}`}
             description={`${total} kayıt · kayıtlar tek satırda gösterilir${fromYear !== year ? ` · kalan izin ${year} sonu itibarıyla` : ""}`}
+            action={data.personName ? <Link href="/izinler" className="text-sm font-medium text-brand">Tüm personel</Link> : undefined}
           />
           {records.length === 0 ? (
             <EmptyState
@@ -110,7 +111,7 @@ export default async function LeavesAllPage({ searchParams }: PageProps<"/izinle
         <Card id="bakiyeler" className="scroll-mt-4">
           <CardHeader
             title={`${year} yıllık izin bakiyeleri`}
-            description={`${bTotal} personel · kalan = hak edilen + devreden − kullanılan. Yıllık izin kaydedilince bakiye yoksa yasal hakla açılır${manage ? "; her satırdaki “Düzelt” ile kalan izni elle değiştirebilirsiniz" : ""}.`}
+            description={`${bTotal} personel · toplam hak = işe girişten bu yana hak edilen, kullanılan = tüm yıllarda kullanılan yıllık izin, kalan = toplam hak − kullanılan. Yıllık izin kaydedilince bakiye yoksa yasal hakla açılır${manage ? "; her satırdaki “Düzelt” ile kalan izni elle değiştirebilirsiniz" : ""}.`}
             action={manage && isUuid(projectId) ? <Link href={`/projeler/${projectId}/izinler`} className="text-sm font-medium text-brand">Bakiye gir</Link> : undefined}
           />
           <NavForm action="/izinler#bakiyeler" className="flex flex-wrap items-center gap-2 border-b border-border px-5 py-3">
@@ -140,16 +141,30 @@ export default async function LeavesAllPage({ searchParams }: PageProps<"/izinle
             <EmptyState title={bSearch || name || isUuid(projectId) ? "Aramaya uyan personel bakiyesi yok" : "Bu yıl için izin bakiyesi yok"} />
           ) : (
             <>
-              <Table numeric={[2, 3, 4, 5]} head={["Personel", "Proje", "Hak edilen", "Devreden", "Kullanılan", "Kalan (kayıtlar dahil)", manage ? "" : null].filter((h) => h !== null)}>
+              <Table numeric={[2, 3, 4]} head={["Personel", "Proje", "Toplam hak", "Kullanılan", "Kalan", manage ? "" : null].filter((h) => h !== null)}>
                 {balances.map((b) => {
                   const left = remainingFor(b.personnel_id) ?? Number(b.remaining_days);
+                  const t = data.totals[b.id];
                   return (
                     <tr key={b.id}>
                       <td className={cn(td, "font-medium")}>{b.personnel?.full_name}</td>
                       <td className={cn(td, "text-muted")}>{[...new Set((b.personnel?.personnel_assignments ?? []).filter((a) => !a.end_date).map((a) => a.projects?.name).filter(Boolean))].join(", ") || "—"}</td>
-                      <td className={tdNum}>{formatNumber(b.entitled_days)}</td>
-                      <td className={tdNum}>{formatNumber(b.carried_days)}</td>
-                      <td className={tdNum}>{formatNumber(Number(b.used_days) + (usedByRecords.get(b.personnel_id) ?? 0))}</td>
+                      <td className={tdNum}>
+                        <span className="font-medium">{formatNumber(t.earned)}</span>
+                        <p className="whitespace-nowrap text-xs font-normal text-muted">{year}: {formatNumber(t.earnedThis)} + önceki yıllar: {formatNumber(t.earnedPrev)}</p>
+                      </td>
+                      <td className={tdNum}>
+                        <span className="font-medium">{formatNumber(t.used)}</span>
+                        <p className="whitespace-nowrap text-xs font-normal text-muted">{year}: {formatNumber(t.usedThis)} · önceki yıllar: {formatNumber(t.usedPrev)}</p>
+                        {b.personnel && (
+                          <Link
+                            href={`/izinler?personel=${b.personnel_id}&yil1=${t.fromYear}&yil2=${year}`}
+                            className="text-xs font-medium text-brand hover:underline"
+                          >
+                            İzin kayıtları →
+                          </Link>
+                        )}
+                      </td>
                       <td className={cn(tdNum, "font-semibold", left < 0 && "text-danger")}>{formatNumber(left)}</td>
                       {manage && (
                         <td className={cn(td, "text-right")}>

@@ -60,3 +60,7 @@ Test (merkez hesabıyla):
 - (aynı gün, ek) İzin evrakı ekle: tarih girişi tek aralık seçici ("İzin tarihleri": başlangıç–son gün). Ayrı "İzin
   başlangıç" ve "Tarihleri elle değiştir" kalktı; Gün aralıktan, İşe dönüş son günden kendiliğinden dolar (ikisi de
   düzeltilebilir). Test: Yıllık izin › 2–15 Kasım seçin: Gün 12, İşe dönüş 16.11; hafta tatili "Cumartesi ve Pazar" → 10.
+- (aynı gün, ek) İzin Yönetimi bakiye tablosu toplam üzerinden: "Toplam hak" (altında "2026: 20 + önceki yıllar: 40"),
+  "Kullanılan" (tüm yıllar; altında "2026: 0 · önceki yıllar: 23" ve "İzin kayıtları →"), "Kalan". Bağlantı o kişinin
+  işe giriş yılından bu yana tüm izinlerini listeler (başlıkta adı, sağda "Tüm personel"). Test: geçmiş yıl izni olan
+  personelde Kullanılan toplamı gösterir; bağlantıya dokununca yalnız onun kayıtları gelir.

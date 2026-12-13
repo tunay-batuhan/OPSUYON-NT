@@ -62,8 +62,9 @@ function IzinlerEkrani({ data, sp, reload }: { data: IzinlerData; sp: SP; reload
       <View className="gap-6">
         <Card>
           <CardHeader
-            title={`${range} izin kayıtları`}
+            title={`${range} izin kayıtları${data.personName ? ` — ${data.personName}` : ""}`}
             description={`${total} kayıt · kayıtlar tek satırda gösterilir${fromYear !== year ? ` · kalan izin ${year} sonu itibarıyla` : ""}`}
+            action={data.personName ? <Bag href="/izinler" textClassName="text-sm font-medium text-brand">Tüm personel</Bag> : undefined}
           />
           {records.length === 0 ? (
             <EmptyState
@@ -137,7 +138,7 @@ function IzinlerEkrani({ data, sp, reload }: { data: IzinlerData; sp: SP; reload
         <Card id="bakiyeler" className="scroll-mt-4">
           <CardHeader
             title={`${year} yıllık izin bakiyeleri`}
-            description={`${bTotal} personel · kalan = hak edilen + devreden − kullanılan. Yıllık izin kaydedilince bakiye yoksa yasal hakla açılır${manage ? "; her satırdaki “Düzelt” ile kalan izni elle değiştirebilirsiniz" : ""}.`}
+            description={`${bTotal} personel · toplam hak = işe girişten bu yana hak edilen, kullanılan = tüm yıllarda kullanılan yıllık izin, kalan = toplam hak − kullanılan. Yıllık izin kaydedilince bakiye yoksa yasal hakla açılır${manage ? "; her satırdaki “Düzelt” ile kalan izni elle değiştirebilirsiniz" : ""}.`}
             action={
               manage && isUuid(projectId) ? (
                 <Bag href={`/projeler/${projectId}/izinler`} textClassName="text-sm font-medium text-brand">Bakiye gir</Bag>
@@ -149,19 +150,34 @@ function IzinlerEkrani({ data, sp, reload }: { data: IzinlerData; sp: SP; reload
             <EmptyState title={bSearch || name || isUuid(projectId) ? "Aramaya uyan personel bakiyesi yok" : "Bu yıl için izin bakiyesi yok"} />
           ) : (
             <>
-              <Table numeric={[2, 3, 4, 5]} head={["Personel", "Proje", "Hak edilen", "Devreden", "Kullanılan", "Kalan (kayıtlar dahil)", manage ? "" : null].filter((h) => h !== null)}>
+              <Table numeric={[2, 3, 4]} head={["Personel", "Proje", "Toplam hak", "Kullanılan", "Kalan", manage ? "" : null].filter((h) => h !== null)}>
                 {balances.map((b) => {
                   const left = remainingFor(b.personnel_id) ?? Number(b.remaining_days);
                   const num = "text-right text-sm tabular-nums text-fg";
+                  const t = data.totals[b.id];
                   return (
                     <Row key={b.id}>
                       <Cell className={cn(td, "font-medium")} textClassName="text-sm font-medium text-fg">{b.personnel?.full_name ?? ""}</Cell>
                       <Cell className={cn(td, "text-muted")} textClassName="text-sm text-muted">
                         {[...new Set((b.personnel?.personnel_assignments ?? []).filter((a) => !a.end_date).map((a) => a.projects?.name).filter(Boolean))].join(", ") || "—"}
                       </Cell>
-                      <Cell className={tdNum} textClassName={num}>{formatNumber(b.entitled_days)}</Cell>
-                      <Cell className={tdNum} textClassName={num}>{formatNumber(b.carried_days)}</Cell>
-                      <Cell className={tdNum} textClassName={num}>{formatNumber(Number(b.used_days) + (usedByRecords[b.personnel_id] ?? 0))}</Cell>
+                      <Cell className={tdNum}>
+                        <Text className={cn(num, "font-medium")}>{formatNumber(t.earned)}</Text>
+                        <Text className="text-right text-xs text-muted">{`${year}: ${formatNumber(t.earnedThis)} + önceki yıllar: ${formatNumber(t.earnedPrev)}`}</Text>
+                      </Cell>
+                      <Cell className={tdNum}>
+                        <Text className={cn(num, "font-medium")}>{formatNumber(t.used)}</Text>
+                        <Text className="text-right text-xs text-muted">{`${year}: ${formatNumber(t.usedThis)} · önceki yıllar: ${formatNumber(t.usedPrev)}`}</Text>
+                        {b.personnel && (
+                          <Bag
+                            href={`/izinler?personel=${b.personnel_id}&yil1=${t.fromYear}&yil2=${year}`}
+                            className="self-end"
+                            textClassName="text-xs font-medium text-brand"
+                          >
+                            İzin kayıtları →
+                          </Bag>
+                        )}
+                      </Cell>
                       <Cell
                         className={cn(tdNum, "font-semibold", left < 0 && "text-danger")}
                         textClassName={cn("text-right text-sm font-semibold tabular-nums", left < 0 ? "text-danger" : "text-fg")}

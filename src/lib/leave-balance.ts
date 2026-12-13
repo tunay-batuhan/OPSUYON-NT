@@ -78,11 +78,18 @@ export async function syncLeaveBalances(opts: { personnelIds?: string[]; now?: D
     const recorded = recOf.get(p.id) ?? new Map<number, number>();
     const ledger = leaveLedger(p.hire_date, p.birth_date, input, recorded, year, now);
     const detail = accruedAnnualLeave(p.hire_date, p.birth_date, now).detail;
+    // Devreden dökümü: önceki yıllarda hak edilen ve kullanılan (devreden = hak − kullanılan); elle girilen yıl, kendi
+    // devredeniyle zinciri yeniden başlatır
+    let earned = 0, spent = 0;
     for (const y of ledger) {
+      if (y.manual) { earned = y.carried; spent = 0; }
+      const prevSums = { earned: Math.round(earned * 10) / 10, used: Math.round(spent * 10) / 10 };
+      earned += y.entitled;
+      spent += y.used + y.recorded;
       if (y.manual) continue;
       const row = byYear.get(y.year);
-      const metadata = { ...(row?.metadata ?? {}), auto: true, accrued: detail };
-      delete (metadata as Record<string, unknown>).carried_from;
+      const metadata: Record<string, unknown> = { ...(row?.metadata ?? {}), auto: true, accrued: detail, prev: prevSums };
+      delete metadata.carried_from;
       if (!row) {
         // bu yıl (hakkı varsa) ya da yıllık izin kaydı olan geçmiş yıl için satır açılır
         const need = y.year === year ? y.entitled !== 0 || y.carried !== 0 : recorded.has(y.year);
@@ -94,7 +101,9 @@ export async function syncLeaveBalances(opts: { personnelIds?: string[]; now?: D
         if (!error) changed++;
         continue;
       }
-      if (Number(row.entitled_days) === y.entitled && Number(row.carried_days) === y.carried) continue;
+      const oldPrev = row.metadata?.prev as { earned?: number; used?: number } | undefined;
+      const samePrev = oldPrev?.earned === prevSums.earned && oldPrev?.used === prevSums.used;
+      if (Number(row.entitled_days) === y.entitled && Number(row.carried_days) === y.carried && samePrev) continue;
       const { error } = await admin.from("leave_balances").update({ entitled_days: y.entitled, carried_days: y.carried, metadata }).eq("id", row.id);
       if (!error) changed++;
     }

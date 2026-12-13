@@ -38,7 +38,9 @@ export type LeaveRecordRow = {
 };
 export type LeaveBalanceRow = {
   id: string; personnel_id: string; entitled_days: number; carried_days: number; used_days: number; remaining_days: number;
-  personnel: { id: string; full_name: string; personnel_assignments: { project_id: string; end_date: string | null; projects: { name: string } | null }[] } | null;
+  /** otomatik bakiyede devreden dökümü (önceki yıllarda hak edilen / kullanılan) */
+  metadata: { prev?: { earned: number; used: number }; manual?: boolean } | null;
+  personnel: { id: string; full_name: string; hire_date: string | null; personnel_assignments: { project_id: string; end_date: string | null; projects: { name: string } | null }[] } | null;
 };
 
 const DEDUCTING = LEAVE_TYPE_INFO.filter((t) => t.deducts).map((t) => t.code);
@@ -67,6 +69,8 @@ export async function loadIzinler({ searchParams }: Ctx) {
   const name = str1(sp.ad)?.replace(/[%_*,()]/g, "").trim() || undefined;
   const type = LEAVE_TYPE_INFO.some((t) => t.code === str1(sp.tur)) ? str1(sp.tur) : undefined;
   const evrak = str1(sp.evrak);
+  // bakiye satırındaki "İzin kayıtları" bağlantısı: tek personelin kayıtları (ad yerine kimlikle)
+  const personId = isUuid(str1(sp.personel)) ? str1(sp.personel) : undefined;
   const projects = await getAccessibleProjects();
   const manage = user.kind === "staff" && hasPermission(user, "leaves.manage");
   const { from, to } = pagingFrom(sp);
@@ -87,6 +91,7 @@ export async function loadIzinler({ searchParams }: Ctx) {
     .order("created_at", { ascending: false })
     .range(from, to);
   if (isUuid(projectId)) rq = rq.eq("project_id", projectId);
+  if (personId) rq = rq.eq("personnel_id", personId);
   if (name) rq = rq.ilike("personnel.full_name", `%${name}%`);
   if (type) rq = rq.eq("leave_type", type);
   if (evrak === "var") rq = rq.not("document_id", "is", null);
@@ -96,12 +101,13 @@ export async function loadIzinler({ searchParams }: Ctx) {
   let bq = supabase
     .from("leave_balances")
     .select(
-      `id, personnel_id, entitled_days, carried_days, used_days, remaining_days, personnel!inner(id, full_name, ${isUuid(projectId) ? "personnel_assignments!inner" : "personnel_assignments"}(project_id, end_date, projects(name)))`,
+      `id, personnel_id, entitled_days, carried_days, used_days, remaining_days, metadata, personnel!inner(id, full_name, hire_date, ${isUuid(projectId) ? "personnel_assignments!inner" : "personnel_assignments"}(project_id, end_date, projects(name)))`,
       { count: "exact" },
     )
     .eq("year", year)
     .order("personnel(full_name)", { ascending: true })
     .range(bPage.from, bPage.to);
+  if (personId) bq = bq.eq("personnel_id", personId);
   if (name) bq = bq.ilike("personnel.full_name", `%${name}%`);
   if (bSearch) bq = bq.ilike("personnel.full_name", `%${bSearch}%`);
   if (isUuid(projectId)) bq = bq.eq("personnel.personnel_assignments.project_id", projectId);
@@ -139,6 +145,29 @@ export async function loadIzinler({ searchParams }: Ctx) {
     remaining[id] = r === undefined ? null : r - (usedByRecords[id] ?? 0);
   }
 
+  // Bakiye tablosu toplamları: işe girişten (ya da elle girilen ilk bakiyeden) bu yana hak edilen ve kullanılan
+  //   toplam hak = önceki yıllarda hak edilen + bu yılın hakkı; kullanılan = önceki yıllarda + bu yıl kullanılan;
+  //   kalan = toplam hak − kullanılan (= hak edilen + devreden − bu yıl kullanılan)
+  const totals: Record<string, { earned: number; earnedThis: number; earnedPrev: number; used: number; usedThis: number; usedPrev: number; fromYear: number }> = {};
+  for (const b of balances) {
+    const prev = b.metadata?.prev;
+    const earnedThis = Number(b.entitled_days);
+    const usedThis = Number(b.used_days) + (usedByRecords[b.personnel_id] ?? 0);
+    // otomatik bakiyede döküm metadata.prev'de; elle girilende devreden "önceki yıllardan kalan" sayılır
+    const earnedPrev = prev ? prev.earned : Number(b.carried_days);
+    const usedPrev = prev ? prev.used : 0;
+    const hire = b.personnel?.hire_date ? Number(b.personnel.hire_date.slice(0, 4)) : year;
+    totals[b.id] = {
+      earned: Math.round((earnedPrev + earnedThis) * 10) / 10,
+      earnedThis,
+      earnedPrev,
+      used: Math.round((usedPrev + usedThis) * 10) / 10,
+      usedThis,
+      usedPrev,
+      fromYear: Math.min(hire, year),
+    };
+  }
+
   // Bakiye aramasının formu, adresteki diğer seçimleri (üst filtreler, kayıt sayfası) korur
   const keep = Object.entries(sp).filter(([k, v]) => typeof v === "string" && v !== "" && k !== "bkisi" && k !== "bsayfa") as [string, string][];
 
@@ -150,6 +179,8 @@ export async function loadIzinler({ searchParams }: Ctx) {
     name: name ?? null,
     type: type ?? null,
     evrak: evrak ?? null,
+    /** tek personele süzüldüyse adı (başlıkta "… — tümünü göster") */
+    personName: personId ? (records[0]?.personnel?.full_name ?? balances[0]?.personnel?.full_name ?? "Seçili personel") : null,
     projects: projects.map((p) => ({ value: p.id, label: p.name })),
     manage,
     records,
@@ -159,6 +190,8 @@ export async function loadIzinler({ searchParams }: Ctx) {
     bSearch: bSearch ?? null,
     usedByRecords,
     remaining,
+    /** bakiye satırı (id) → toplam hak / kullanılan dökümü ve izin kayıtları bağlantısının ilk yılı */
+    totals,
     keep,
   };
 }
