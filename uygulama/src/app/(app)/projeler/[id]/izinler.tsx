@@ -23,13 +23,12 @@ export default function ProjeIzinler() {
             {rows.length === 0 ? (
               <EmptyState title="Bu yıl için izin bilgisi girilmemiş" />
             ) : (
-              <Table numeric={[1, 2, 3, 4]} head={["Personel", "Hak edilen", "Devreden", "Kullanılan", "Kalan"]}>
+              <Table numeric={[1, 2, 3]} head={["Personel", "Hak edilen toplam", "Kullanılan izin toplamı", "Kalan izin süresi"]}>
                 {rows.map((r) => (
                   <Row key={r.id}>
                     <Cell className={cn(td, "font-medium")} textClassName="text-sm font-medium text-fg">{r.personnel?.full_name ?? ""}</Cell>
-                    <Cell className={tdNum} textClassName={num}>{formatNumber(r.entitled_days)}</Cell>
-                    <Cell className={tdNum} textClassName={num}>{formatNumber(r.carried_days)}</Cell>
-                    <Cell className={tdNum} textClassName={num}>{formatNumber(r.used_days)}</Cell>
+                    <Cell className={tdNum} textClassName={num}>{formatNumber(r.total_earned)}</Cell>
+                    <Cell className={tdNum} textClassName={num}>{formatNumber(r.total_used)}</Cell>
                     <Cell
                       className={cn(tdNum, "font-semibold", Number(r.remaining_days) < 0 && "text-danger")}
                       textClassName={cn(num, "font-semibold", Number(r.remaining_days) < 0 && "text-danger")}

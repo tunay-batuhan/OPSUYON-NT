@@ -556,7 +556,7 @@ export async function loadProjectLeaves({ params: [id], searchParams }: Ctx) {
     ? await Promise.all([
         supabase
           .from("leave_balances")
-          .select("id, personnel_id, year, entitled_days, carried_days, used_days, remaining_days, personnel(full_name)")
+          .select("id, personnel_id, year, entitled_days, carried_days, used_days, remaining_days, metadata, personnel(full_name)")
           .in("personnel_id", ids)
           .eq("year", year),
         supabase
@@ -572,10 +572,21 @@ export async function loadProjectLeaves({ params: [id], searchParams }: Ctx) {
   // Kullanılan / kalan, o yıl kaydedilmiş yıllık izinleri de içerir (İzin Yönetimi ve Yıllık İzinler ile aynı hesap)
   const recorded = new Map<string, number>();
   for (const r of (recs ?? []) as { personnel_id: string; days: number }[]) recorded.set(r.personnel_id, (recorded.get(r.personnel_id) ?? 0) + Number(r.days));
-  const rows = ((data ?? []) as unknown as (LeaveRow & { personnel_id: string })[])
-    .map(({ personnel_id, ...r }) => {
+  // Hak edilen toplam / kullanılan toplamı: işe girişten bu yana (otomatik bakiyede önceki yıllar metadata.prev'de;
+  // elle girilende devreden önceki yıllardan kalan sayılır). Kalan = hak edilen toplam − kullanılan toplamı.
+  const r1 = (n: number) => Math.round(n * 10) / 10;
+  const rows = ((data ?? []) as unknown as (LeaveRow & { personnel_id: string; metadata: { prev?: { earned: number; used: number } } | null })[])
+    .map(({ personnel_id, metadata, ...r }) => {
       const rec = recorded.get(personnel_id) ?? 0;
-      return { ...r, used_days: Number(r.used_days) + rec, remaining_days: Number(r.remaining_days) - rec };
+      const usedThis = Number(r.used_days) + rec;
+      const prev = metadata?.prev;
+      return {
+        ...r,
+        used_days: usedThis,
+        remaining_days: Number(r.remaining_days) - rec,
+        total_earned: r1(prev ? prev.earned + Number(r.entitled_days) : Number(r.entitled_days) + Number(r.carried_days)),
+        total_used: r1(prev ? prev.used + usedThis : usedThis),
+      };
     })
     .sort((a, b) => (a.personnel?.full_name ?? "").localeCompare(b.personnel?.full_name ?? "", "tr"));
   const thisYear = new Date().getFullYear();

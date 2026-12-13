@@ -138,7 +138,7 @@ function IzinlerEkrani({ data, sp, reload }: { data: IzinlerData; sp: SP; reload
         <Card id="bakiyeler" className="scroll-mt-4">
           <CardHeader
             title={`${year} yıllık izin bakiyeleri`}
-            description={`${bTotal} personel · toplam hak = işe girişten bu yana hak edilen, kullanılan = tüm yıllarda kullanılan yıllık izin, kalan = toplam hak − kullanılan. Yıllık izin kaydedilince bakiye yoksa yasal hakla açılır${manage ? "; her satırdaki “Düzelt” ile kalan izni elle değiştirebilirsiniz" : ""}.`}
+            description={`${bTotal} personel · hak edilen toplam = işe girişten bu yana hak edilen yıllık izin, kullanılan = tüm yıllarda kullanılan, kalan = hak edilen − kullanılan. Yıllık izin kaydedilince bakiye yoksa yasal hakla açılır${manage ? "; her satırdaki “Düzelt” ile kalan izni elle değiştirebilirsiniz" : ""}.`}
             action={
               manage && isUuid(projectId) ? (
                 <Bag href={`/projeler/${projectId}/izinler`} textClassName="text-sm font-medium text-brand">Bakiye gir</Bag>
@@ -150,7 +150,7 @@ function IzinlerEkrani({ data, sp, reload }: { data: IzinlerData; sp: SP; reload
             <EmptyState title={bSearch || name || isUuid(projectId) ? "Aramaya uyan personel bakiyesi yok" : "Bu yıl için izin bakiyesi yok"} />
           ) : (
             <>
-              <Table numeric={[2, 3, 4]} head={["Personel", "Proje", "Toplam hak", "Kullanılan", "Kalan", manage ? "" : null].filter((h) => h !== null)}>
+              <Table numeric={[2, 3, 4]} head={["Personel", "Proje", "Hak edilen toplam", "Kullanılan izin toplamı", "Kalan izin süresi", manage ? "" : null].filter((h) => h !== null)}>
                 {balances.map((b) => {
                   const left = remainingFor(b.personnel_id) ?? Number(b.remaining_days);
                   const num = "text-right text-sm tabular-nums text-fg";
@@ -163,11 +163,9 @@ function IzinlerEkrani({ data, sp, reload }: { data: IzinlerData; sp: SP; reload
                       </Cell>
                       <Cell className={tdNum}>
                         <Text className={cn(num, "font-medium")}>{formatNumber(t.earned)}</Text>
-                        <Text className="text-right text-xs text-muted">{`${year}: ${formatNumber(t.earnedThis)} + önceki yıllar: ${formatNumber(t.earnedPrev)}`}</Text>
                       </Cell>
                       <Cell className={tdNum}>
                         <Text className={cn(num, "font-medium")}>{formatNumber(t.used)}</Text>
-                        <Text className="text-right text-xs text-muted">{`${year}: ${formatNumber(t.usedThis)} · önceki yıllar: ${formatNumber(t.usedPrev)}`}</Text>
                         {b.personnel && (
                           <Bag
                             href={`/izinler?personel=${b.personnel_id}&yil1=${t.fromYear}&yil2=${year}`}

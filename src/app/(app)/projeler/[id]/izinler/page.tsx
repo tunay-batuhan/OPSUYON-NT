@@ -28,13 +28,12 @@ export default async function LeavesPage({ params, searchParams }: PageProps<"/p
         {rows.length === 0 ? (
           <EmptyState title="Bu yıl için izin bilgisi girilmemiş" />
         ) : (
-          <Table numeric={[1, 2, 3, 4]} head={["Personel", "Hak edilen", "Devreden", "Kullanılan", "Kalan"]}>
+          <Table numeric={[1, 2, 3]} head={["Personel", "Hak edilen toplam", "Kullanılan izin toplamı", "Kalan izin süresi"]}>
             {rows.map((r) => (
               <tr key={r.id}>
                 <td className={cn(td, "font-medium")}>{r.personnel?.full_name}</td>
-                <td className={tdNum}>{formatNumber(r.entitled_days)}</td>
-                <td className={tdNum}>{formatNumber(r.carried_days)}</td>
-                <td className={tdNum}>{formatNumber(r.used_days)}</td>
+                <td className={tdNum}>{formatNumber(r.total_earned)}</td>
+                <td className={tdNum}>{formatNumber(r.total_used)}</td>
                 <td className={cn(tdNum, "font-semibold", Number(r.remaining_days) < 0 && "text-danger")}>{formatNumber(r.remaining_days)}</td>
               </tr>
             ))}
