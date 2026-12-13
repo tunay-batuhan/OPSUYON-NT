@@ -65,3 +65,6 @@ Test (merkez hesabıyla):
   Yönetimi'nde Kullanılan altında "İzin kayıtları →": o kişinin işe giriş yılından bu yana tüm izinleri (başlıkta adı,
   sağda "Tüm personel"). Test: geçmiş yıl izni olan personelde ör. 60 / 23 / 37; bağlantıya dokununca yalnız onun
   kayıtları gelir.
+- (aynı gün, ek) İzin kayıtları tablosunda "Kalan izin" sütunu kaldırıldı (her satırda aynı sayı kafa karıştırıyordu;
+  kalan izin alttaki bakiye tablosunda). Test: İzin Yönetimi kayıt tablosu sütunları: Personel, Kategori, Başlangıç,
+  Son tarih, İşe dönüş, Süre, Evrak.

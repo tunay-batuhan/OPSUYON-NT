@@ -50,7 +50,7 @@ export default async function LeavesAllPage({ searchParams }: PageProps<"/izinle
         <Card>
           <CardHeader
             title={`${range} izin kayıtları${data.personName ? ` — ${data.personName}` : ""}`}
-            description={`${total} kayıt · kayıtlar tek satırda gösterilir${fromYear !== year ? ` · kalan izin ${year} sonu itibarıyla` : ""}`}
+            description={`${total} kayıt · kayıtlar tek satırda gösterilir`}
             action={data.personName ? <Link href="/izinler" className="text-sm font-medium text-brand">Tüm personel</Link> : undefined}
           />
           {records.length === 0 ? (
@@ -60,9 +60,8 @@ export default async function LeavesAllPage({ searchParams }: PageProps<"/izinle
             />
           ) : (
             <>
-              <Table numeric={[5, 6]} head={["Personel", "Kategori", "Başlangıç", "Son tarih", "İşe dönüş", "Süre", "Kalan izin", "Evrak", manage ? "" : null].filter((h) => h !== null)}>
+              <Table numeric={[5]} head={["Personel", "Kategori", "Başlangıç", "Son tarih", "İşe dönüş", "Süre", "Evrak", manage ? "" : null].filter((h) => h !== null)}>
                 {records.map((r) => {
-                  const left = remainingFor(r.personnel_id);
                   const deducts = leaveDeducts(r.leave_type);
                   return (
                     <tr key={r.id}>
@@ -81,7 +80,6 @@ export default async function LeavesAllPage({ searchParams }: PageProps<"/izinle
                         {formatNumber(r.days)} gün
                         {manage && <span className="ml-1 align-middle"><LeaveDaysEdit id={r.id} days={Number(r.days)} name={r.personnel?.full_name ?? "Personel"} /></span>}
                       </td>
-                      <td className={cn(tdNum, "font-semibold", left !== null && left < 0 && "text-danger")}>{left === null ? "—" : `${formatNumber(left)} gün`}</td>
                       <td className={td}><LeaveDocCell recordId={r.id} projectId={r.project_id} documentId={r.document_id} canManage={manage} /></td>
                       {manage && (
                         <td className={td}>

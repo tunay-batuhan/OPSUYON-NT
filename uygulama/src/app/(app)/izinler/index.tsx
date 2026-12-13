@@ -63,7 +63,7 @@ function IzinlerEkrani({ data, sp, reload }: { data: IzinlerData; sp: SP; reload
         <Card>
           <CardHeader
             title={`${range} izin kayıtları${data.personName ? ` — ${data.personName}` : ""}`}
-            description={`${total} kayıt · kayıtlar tek satırda gösterilir${fromYear !== year ? ` · kalan izin ${year} sonu itibarıyla` : ""}`}
+            description={`${total} kayıt · kayıtlar tek satırda gösterilir`}
             action={data.personName ? <Bag href="/izinler" textClassName="text-sm font-medium text-brand">Tüm personel</Bag> : undefined}
           />
           {records.length === 0 ? (
@@ -73,9 +73,8 @@ function IzinlerEkrani({ data, sp, reload }: { data: IzinlerData; sp: SP; reload
             />
           ) : (
             <>
-              <Table numeric={[5, 6]} head={["Personel", "Kategori", "Başlangıç", "Son tarih", "İşe dönüş", "Süre", "Kalan izin", "Evrak", manage ? "" : null].filter((h) => h !== null)}>
+              <Table numeric={[5]} head={["Personel", "Kategori", "Başlangıç", "Son tarih", "İşe dönüş", "Süre", "Evrak", manage ? "" : null].filter((h) => h !== null)}>
                 {records.map((r) => {
-                  const left = remainingFor(r.personnel_id);
                   const deducts = leaveDeducts(r.leave_type);
                   return (
                     <Row key={r.id}>
@@ -99,12 +98,6 @@ function IzinlerEkrani({ data, sp, reload }: { data: IzinlerData; sp: SP; reload
                             </View>
                           )}
                         </View>
-                      </Cell>
-                      <Cell
-                        className={cn(tdNum, "font-semibold", left !== null && left < 0 && "text-danger")}
-                        textClassName={cn("text-right text-sm font-semibold tabular-nums", left !== null && left < 0 ? "text-danger" : "text-fg")}
-                      >
-                        {left === null ? "—" : `${formatNumber(left)} gün`}
                       </Cell>
                       <Cell className={td}>
                         <LeaveDocCell recordId={r.id} projectId={r.project_id} documentId={r.document_id} canManage={manage} />
