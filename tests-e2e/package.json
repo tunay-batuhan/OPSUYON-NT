@@ -8,7 +8,8 @@
     "seed": "node scripts/seed.mjs",
     "test:eski": "TARGET=eski playwright test",
     "test:yeni": "TARGET=yeni playwright test",
-    "seed:verify": "node seed/verify-pglite.mjs"
+    "seed:verify": "node seed/verify-pglite.mjs",
+    "test:birim": "TZ=UTC node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"birim/*.test.ts\" && TZ=Europe/Istanbul node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"birim/*.test.ts\""
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.1",

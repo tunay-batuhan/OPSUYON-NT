@@ -4,9 +4,11 @@ import { useState, useTransition } from "react";
 import { Check, Copy, KeyRound, Loader2, Lock, LockOpen, MessageCircle, Smartphone, UserPlus } from "lucide-react";
 import { createPersonnelAccount, resetPersonnelPassword, setPersonnelAccountActive, type AccountResult } from "@/app/actions/personnel-accounts";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { Badge, Card, CardHeader, btn, cn } from "@/components/ui";
+import { Badge, Card, CardHeader, Field, btn, cn, inputCls } from "@/components/ui";
 
-export type PersonnelAccountInfo = { username: string; is_active: boolean; last_login_at: string | null; must_change_password: boolean } | null;
+export type PersonnelAccountInfo = {
+  username: string; is_active: boolean; last_login_at: string | null; must_change_password: boolean;
+} | null;
 
 const fmt = (iso: string) => new Intl.DateTimeFormat("tr-TR", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Istanbul" }).format(new Date(iso));
 
@@ -20,11 +22,15 @@ export function PersonnelAccountCard({
   const [pending, start] = useTransition();
   const [result, setResult] = useState<AccountResult | null>(null);
   const [copied, setCopied] = useState(false);
+  /** elle yazılan geçici parola (boşsa sunucu üretir) */
+  const [password, setPassword] = useState("");
 
   const run = (fn: () => Promise<AccountResult>) =>
     start(async () => {
       setCopied(false);
-      setResult(await fn());
+      const r = await fn();
+      setResult(r);
+      if (r.ok) setPassword("");
     });
 
   const creds = result?.ok && result.password ? { username: result.username, password: result.password } : null;
@@ -68,21 +74,40 @@ export function PersonnelAccountCard({
           </p>
         )}
 
+        {canManage && !terminated && (!account || account.is_active) && (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field
+              label={account ? "Yeni geçici parola (isteğe bağlı)" : "Geçici parola (isteğe bağlı)"}
+              hint="Boş bırakırsanız otomatik üretilir. En az 8 karakter, boşluksuz. Personel ilk girişte kendi parolasını belirler."
+            >
+              <input
+                className={inputCls}
+                name="gecici-parola"
+                autoComplete="off"
+                spellCheck={false}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Otomatik üretilsin"
+              />
+            </Field>
+          </div>
+        )}
+
         {canManage && (
           <div className="flex flex-wrap gap-2">
             {!account && !terminated && (
-              <button type="button" disabled={pending} onClick={() => run(() => createPersonnelAccount(personnelId))} className={btn("primary", "md")}>
+              <button type="button" disabled={pending} onClick={() => run(() => createPersonnelAccount(personnelId, { password }))} className={btn("primary", "md")}>
                 {pending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <UserPlus className="size-4" aria-hidden />} Hesap aç
               </button>
             )}
             {account && (
               <>
                 <ConfirmDialog
-                  title={`${fullName} için yeni geçici parola oluşturulsun mu?`}
-                  description="Eski parola hemen geçersiz olur. Personel yeni geçici parolayla girip kendi parolasını belirler."
+                  title={`${fullName} için yeni geçici parola ${password.trim() ? "kaydedilsin" : "oluşturulsun"} mi?`}
+                  description={`Eski parola hemen geçersiz olur. ${password.trim() ? "Yazdığınız parola" : "Otomatik üretilen parola"} geçici paroladır; personel bununla girip kendi parolasını belirler.`}
                   confirmLabel="Parolayı sıfırla"
                   tone="warning"
-                  onConfirm={() => run(() => resetPersonnelPassword(personnelId))}
+                  onConfirm={() => run(() => resetPersonnelPassword(personnelId, password))}
                 >
                   <button type="button" disabled={pending || !account.is_active} className={btn("secondary", "md")}>
                     <KeyRound className="size-4" aria-hidden /> Parolayı sıfırla

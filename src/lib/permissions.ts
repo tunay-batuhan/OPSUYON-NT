@@ -27,3 +27,9 @@ export const isManagePermission = (code: string) => code.endsWith(".manage");
 export type RoleScope = "staff" | "customer";
 export const SCOPE_LABEL: Record<RoleScope, string> = { staff: "Merkez rolü", customer: "Müşteri rolü" };
 export const SCOPE_PATH: Record<RoleScope, string> = { staff: "/merkez/yetkiler/merkez-rolleri", customer: "/merkez/yetkiler/musteri-rolleri" };
+
+/**
+ * Panel hesabı (personel kartından açılan, özel yetkili proje kullanıcısı): her hesapta açık temel yetki.
+ * Projeyi göremeyen kullanıcı giriş yapamaz (projects RLS ve giriş denetimi).
+ */
+export const PANEL_BASE_PERMISSION = "projects.read";

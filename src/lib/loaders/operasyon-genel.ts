@@ -62,7 +62,8 @@ export async function loadProfil() {
     ["Telefon", user.phone ?? "—"],
     ["Son giriş", formatDateTime(user.last_login_at)],
   ];
-  return { user: { kind: user.kind }, rows };
+  /** mustChange: geçici parolayla girdi (panel hesabı ilk giriş / sıfırlama) → önce parolasını değiştirir */
+  return { user: { kind: user.kind }, rows, mustChange: user.must_change_password };
 }
 export type ProfilData = Awaited<ReturnType<typeof loadProfil>>;
 

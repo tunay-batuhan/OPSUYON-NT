@@ -252,6 +252,9 @@ export async function loadPersonnelDetail({ params: [id], searchParams }: Ctx) {
     active: Boolean(active),
     account: acc.account,
     canManageAccount: acc.canManage,
+    /** panel hesabı (özel yetkili proje kullanıcısı) ve verilebilecek yetkiler */
+    panel: acc.panel,
+    grantable: acc.grantable,
     loginUrl: PERSONNEL_LOGIN_URL,
     ozluk,
     leave,

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { LogOut } from "lucide-react";
-import { Badge, Card, CardHeader, PageHeader } from "@/components/ui";
+import { Badge, Card, CardHeader, Notice, PageHeader } from "@/components/ui";
 import { ChangePasswordForm } from "@/components/forms/profile-forms";
 import { logoutAction } from "@/app/actions/auth";
 import { loadProfil } from "@/lib/loaders/operasyon-genel";
@@ -8,11 +8,16 @@ import { loadProfil } from "@/lib/loaders/operasyon-genel";
 export const metadata: Metadata = { title: "Profil" };
 
 export default async function ProfilePage() {
-  const { user, rows } = await loadProfil();
+  const { user, rows, mustChange } = await loadProfil();
 
   return (
     <>
       <PageHeader title="Profil" description="Hesap bilgileriniz ve parola değişikliği." actions={<Badge tone={user.kind === "staff" ? "brand" : "neutral"}>{user.kind === "staff" ? "Merkez" : "Müşteri"}</Badge>} />
+      {mustChange && (
+        <div className="mb-6">
+          <Notice tone="warning">Geçici parolayla giriş yaptınız. Lütfen aşağıdan kendi parolanızı belirleyin.</Notice>
+        </div>
+      )}
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader title="Hesap bilgileri" description="Bilgileri merkez yönetir." />

@@ -4,6 +4,7 @@ import type { PersonelKarti } from "@/lib/loaders/merkez";
 import { formatDate } from "@/lib/format";
 import { Card, CardHeader, cn } from "~/components/ui";
 import { PersonnelAccountCard } from "~/components/projeler/formlar";
+import { PanelAccountCard } from "~/components/projeler/panel-hesabi";
 import { DeletePersonnelButton, PersonnelEditForm } from "~/components/merkez/personel-formlari";
 import { Ekran, useMerkezVeri, useParca, yenile } from "~/components/merkez/ortak";
 
@@ -15,17 +16,30 @@ export default function PersonnelCardPage() {
   const v = useMerkezVeri<PersonelKarti>(`merkez/personel/${id}`);
   return (
     <Ekran v={v}>
-      {({ p, priv, sensitive, manage, orgChange, sizes, lines, orgs, account, canManageAccount, loginUrl }) => {
+      {({ p, priv, sensitive, manage, orgChange, sizes, lines, orgs, account, canManageAccount, loginUrl, panel, grantable }) => {
         const accountCard = (
-          <PersonnelAccountCard
-            personnelId={p.id}
-            fullName={p.full_name}
-            account={account}
-            canManage={canManageAccount}
-            loginUrl={loginUrl}
-            terminated={p.status === "terminated"}
-            onChanged={yenile}
-          />
+          <>
+            <PersonnelAccountCard
+              personnelId={p.id}
+              fullName={p.full_name}
+              account={account}
+              canManage={canManageAccount}
+              loginUrl={loginUrl}
+              terminated={p.status === "terminated"}
+              onChanged={yenile}
+            />
+            {canManageAccount && (
+              <PanelAccountCard
+                personnelId={p.id}
+                fullName={p.full_name}
+                panel={panel}
+                grantable={grantable}
+                loginUrl={loginUrl}
+                terminated={p.status === "terminated"}
+                onChanged={yenile}
+              />
+            )}
+          </>
         );
 
         if (!manage) {

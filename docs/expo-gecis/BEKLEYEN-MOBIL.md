@@ -73,3 +73,11 @@ Test (merkez hesabıyla):
   Sayılar sunucudan geldiği için mobilde web canlıya alınınca hemen düzelir; store sürümü yalnızca personel kartı
   başlığı için ("Yıllık İzin 2026" → "Yıllık İzin", açıklamada "işe girişten bu yana toplam"). Test: müşteri hesabıyla
   Personel → Yıllık İzinler'de bir kişinin Hak edilen / Kullanılan / Kalan'ı, merkezde İzin Yönetimi bakiye tablosuyla aynı.
+- (2026-12-13) Personel hesabı: geçici parola elle yazılabilir (Hesap aç / Parolayı sıfırla; boşsa otomatik).
+  Yeni: **Panel hesabı (özel yetkiler)** kartı (uygulama/src/components/projeler/panel-hesabi.tsx; müşteri
+  personel/[id] ve merkez personel kartı). Personele kind=customer panel hesabı açılır, rolü customer_custom (yetkisiz),
+  seçilen yetkiler member_permission_overrides'a yazılır; yalnız personelin projesi. İlk girişte /profil'e yönlenir ve
+  "Geçici parolayla giriş yaptınız" uyarısı çıkar (mobil profil.tsx'te de). Sunucu tarafı web canlıya alınınca mobilde de
+  geçerli (menü yetkiye göre süzülür); store sürümü gereken: personel kartındaki parola kutusu ve Panel hesabı kartı,
+  profildeki uyarı. Test: merkez ya da Firma Yöneticisi → personel kartı → Panel hesabı → yalnız "Ziyaretçi" işaretle →
+  aç → o hesapla gir: parola değiştir, menüde yalnız Ana Sayfa + Ziyaretçi Takip.

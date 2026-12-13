@@ -4,6 +4,7 @@ import { Check, ChevronLeft, ChevronRight, Minus } from "lucide-react";
 import { Card, CardHeader, PageHeader, Table, cn, td, tdNum } from "@/components/ui";
 import { DownloadLink } from "@/components/doc-ui";
 import { formatDate, formatNumber } from "@/lib/format";
+import { PanelAccountCard } from "@/components/panel-account";
 import { PersonnelAccountCard } from "@/components/personnel-account";
 import { loadPersonnelDetail, type PersonnelDetailData, type PersonnelDoc as Doc } from "@/lib/loaders/personel";
 import { toSearchParams } from "@/lib/loaders/types";
@@ -17,7 +18,7 @@ export const metadata: Metadata = { title: "Personel" };
  */
 export default async function PersonnelDetailPage({ params, searchParams }: PageProps<"/personel/[id]">) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
-  const { backHref, fullName, description, facts, active, account, canManageAccount, loginUrl, ozluk, leave, egitim, kiyafet, savunma } =
+  const { backHref, fullName, description, facts, active, account, canManageAccount, panel, grantable, loginUrl, ozluk, leave, egitim, kiyafet, savunma } =
     await loadPersonnelDetail({ params: [id], searchParams: toSearchParams(sp) });
 
   return (
@@ -53,6 +54,11 @@ export default async function PersonnelDetailPage({ params, searchParams }: Page
             loginUrl={loginUrl}
             terminated={!active}
           />
+        </div>
+      )}
+      {canManageAccount && (
+        <div className="mb-6">
+          <PanelAccountCard personnelId={id} fullName={fullName} panel={panel} grantable={grantable} loginUrl={loginUrl} terminated={!active} />
         </div>
       )}
 

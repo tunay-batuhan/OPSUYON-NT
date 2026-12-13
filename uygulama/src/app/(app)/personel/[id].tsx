@@ -12,6 +12,7 @@ import { Cell, Row } from "~/components/table";
 import { Card, CardHeader, PageHeader, Table, cn, td, tdNum } from "~/components/ui";
 import { DownloadLink } from "~/components/projeler/belge-ui";
 import { PersonnelAccountCard } from "~/components/projeler/formlar";
+import { PanelAccountCard } from "~/components/projeler/panel-hesabi";
 import { Bag, Ekran, useAramaParametreleri, useParca, useEkranVerisi } from "~/components/projeler/ortak";
 import { useBaslik } from "~/components/merkez/ortak";
 import { UstMetin } from "~/components/ust-metin";
@@ -25,7 +26,7 @@ export default function PersonnelDetailPage() {
   const v = useEkranVerisi<PersonnelDetailData>(`personel/${id}`, sp);
   return (
     <Ekran v={v} header>
-      {({ backHref, fullName, description, facts, active, account, canManageAccount, loginUrl, ozluk, leave, egitim, kiyafet, savunma }) => (
+      {({ backHref, fullName, description, facts, active, account, canManageAccount, loginUrl, panel, grantable, ozluk, leave, egitim, kiyafet, savunma }) => (
         <>
           <PageHeader
             eyebrow={
@@ -56,6 +57,19 @@ export default function PersonnelDetailPage() {
                 fullName={fullName}
                 account={account}
                 canManage={canManageAccount}
+                loginUrl={loginUrl}
+                terminated={!active}
+                onChanged={() => v.reload()}
+              />
+            </View>
+          )}
+          {canManageAccount && (
+            <View className="mb-6">
+              <PanelAccountCard
+                personnelId={id}
+                fullName={fullName}
+                panel={panel}
+                grantable={grantable}
                 loginUrl={loginUrl}
                 terminated={!active}
                 onChanged={() => v.reload()}

@@ -45,8 +45,12 @@ export async function loginAction(values: LoginValues): Promise<ActionState> {
 
     await createAdminClient().from("profiles").update({ last_login_at: new Date().toISOString() }).eq("id", profile.id);
 
-    // personel: ilk girişte / parolası sıfırlandıysa önce parolasını belirler
-    redirect(profile.kind === "personnel" && profile.must_change_password ? "/hesabim?ilk=1" : homePathFor(profile));
+    // geçici parolayla giren önce parolasını belirler: personel Hesabım'da, panel hesabı (müşteri) Profil'de
+    redirect(
+      profile.must_change_password && profile.kind === "personnel" ? "/hesabim?ilk=1"
+        : profile.must_change_password && profile.kind === "customer" ? "/profil"
+          : homePathFor(profile),
+    );
   });
 }
 

@@ -721,7 +721,7 @@ export function TextareaField({ name, label, hint, required, className, disabled
 }
 
 /** Onay kutusunun görünümü (eski: <input type="checkbox" className="size-4 accent-[var(--brand)]">). */
-function Box({ checked, className }: { checked: boolean; className?: string }) {
+export function Box({ checked, className }: { checked: boolean; className?: string }) {
   return (
     <View
       aria-hidden

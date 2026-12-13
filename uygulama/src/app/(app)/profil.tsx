@@ -10,7 +10,7 @@ import type { ActionState } from "@/lib/action-types";
 import { changePasswordSchema } from "@/lib/schemas";
 import { Form, PasswordField, SubmitButton } from "~/components/forms/form";
 import { Ikon } from "~/components/icon";
-import { Badge, Card, CardHeader, PageHeader, cn } from "~/components/ui";
+import { Badge, Card, CardHeader, Notice, PageHeader, cn } from "~/components/ui";
 import { Ekran, useBaslik } from "~/components/operasyon/ortak";
 import { eylem } from "~/lib/api";
 import { cikisYap } from "~/lib/cikis";
@@ -39,13 +39,18 @@ export default function Profil() {
   const [busy, setBusy] = useState(false);
   return (
     <Ekran v={v} header>
-      {({ user, rows }) => (
+      {({ user, rows, mustChange }) => (
         <>
           <PageHeader
             title="Profil"
             description="Hesap bilgileriniz ve parola değişikliği."
             actions={<Badge tone={user.kind === "staff" ? "brand" : "neutral"}>{user.kind === "staff" ? "Merkez" : "Müşteri"}</Badge>}
           />
+          {mustChange && (
+            <View className="mb-6">
+              <Notice tone="warning">Geçici parolayla giriş yaptınız. Lütfen aşağıdan kendi parolanızı belirleyin.</Notice>
+            </View>
+          )}
           <View className={cn("gap-6", web && "grid lg:grid-cols-2")}>
             <Card>
               <CardHeader title="Hesap bilgileri" description="Bilgileri merkez yönetir." />

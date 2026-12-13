@@ -256,6 +256,9 @@ export async function loadPersonelKarti({ params }: Ctx) {
     orgs: orgs.map((o) => ({ value: o.id, label: o.name })),
     account: acc.account,
     canManageAccount: acc.canManage,
+    /** panel hesabı (özel yetkili proje kullanıcısı) ve verilebilecek yetkiler */
+    panel: acc.panel,
+    grantable: acc.grantable,
     loginUrl: PERSONNEL_LOGIN_URL,
   };
 }

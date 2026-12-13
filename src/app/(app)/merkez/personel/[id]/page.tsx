@@ -1,6 +1,7 @@
 import { Card, CardHeader } from "@/components/ui";
 import { DeletePersonnelButton, PersonnelEditForm } from "@/components/forms/admin-forms";
 import { formatDate } from "@/lib/format";
+import { PanelAccountCard } from "@/components/panel-account";
 import { PersonnelAccountCard } from "@/components/personnel-account";
 import { loadPersonelKarti } from "@/lib/loaders/merkez";
 
@@ -9,20 +10,25 @@ const marital = { bekar: "Bekar", evli: "Evli" } as const;
 /** Personel detayı › Personel kartı sekmesi (başlık ve sekmeler layout.tsx'te). */
 export default async function PersonnelCardPage({ params }: PageProps<"/merkez/personel/[id]">) {
   const { id } = await params;
-  const { p, priv, sensitive, manage, orgChange, sizes, lines, orgs, account, canManageAccount, loginUrl } = await loadPersonelKarti({
+  const { p, priv, sensitive, manage, orgChange, sizes, lines, orgs, account, canManageAccount, panel, grantable, loginUrl } = await loadPersonelKarti({
     params: [id],
     searchParams: new URLSearchParams(),
   });
 
   const accountCard = (
-    <PersonnelAccountCard
-      personnelId={p.id}
-      fullName={p.full_name}
-      account={account}
-      canManage={canManageAccount}
-      loginUrl={loginUrl}
-      terminated={p.status === "terminated"}
-    />
+    <>
+      <PersonnelAccountCard
+        personnelId={p.id}
+        fullName={p.full_name}
+        account={account}
+        canManage={canManageAccount}
+        loginUrl={loginUrl}
+        terminated={p.status === "terminated"}
+      />
+      {canManageAccount && (
+        <PanelAccountCard personnelId={p.id} fullName={p.full_name} panel={panel} grantable={grantable} loginUrl={loginUrl} terminated={p.status === "terminated"} />
+      )}
+    </>
   );
 
   if (!manage) {

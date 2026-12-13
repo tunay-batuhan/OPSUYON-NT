@@ -4,7 +4,7 @@
  * Aynı zod şemaları, aynı server action'lar (eylem köprüsü), aynı metinler ve erişilebilir adlar.
  */
 import { useState } from "react";
-import { Platform, Pressable, Text, View } from "react-native";
+import { Platform, Pressable, Text, TextInput, View } from "react-native";
 import { useFormContext, useWatch } from "react-hook-form";
 import { Check, Copy, KeyRound, Loader2, Lock, LockOpen, MessageCircle, Smartphone, Trash2, UserMinus, UserPlus } from "lucide-react-native";
 import type { ActionState } from "@/lib/action-types";
@@ -14,9 +14,9 @@ import { MONTHS } from "@/lib/format";
 import { assignSchema, leaveSchema, projectUpdateSchema, timesheetSchema } from "@/lib/schemas";
 import { ConfirmDialog, ConfirmSubmit, type ConfirmText } from "~/components/confirm-dialog";
 import { DisLink } from "~/components/dis-link";
-import { Form, FormGrid, SelectField, SubmitButton, TextField, TextareaField } from "~/components/forms/form";
+import { Box, Form, FormGrid, SelectField, SubmitButton, TextField, TextareaField } from "~/components/forms/form";
 import { Ikon } from "~/components/icon";
-import { Badge, Card, CardHeader, btn, btnText, cn } from "~/components/ui";
+import { Badge, Card, CardHeader, btn, btnText, cn, inputCls } from "~/components/ui";
 import { eylem, form } from "~/lib/api";
 import { kopyala } from "~/lib/dosya";
 
@@ -287,6 +287,8 @@ export function PersonnelAccountCard({
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<AccountResult | null>(null);
   const [copied, setCopied] = useState(false);
+  /** elle yazılan geçici parola (boşsa sunucu üretir) */
+  const [password, setPassword] = useState("");
 
   const run = async (fn: () => Promise<AccountResult>) => {
     setPending(true);
@@ -299,6 +301,7 @@ export function PersonnelAccountCard({
         r = { ok: false, error: e instanceof Error ? e.message : "İşlem tamamlanamadı." };
       }
       setResult(r);
+      if (r.ok) setPassword("");
       await onChanged?.();
     } finally {
       setPending(false);
@@ -347,10 +350,30 @@ export function PersonnelAccountCard({
           </View>
         )}
 
+        {canManage && !terminated && (!account || account.is_active) && (
+          <View className={cn("gap-3", web ? "grid sm:grid-cols-2" : "")}>
+            <View>
+              <Text className="mb-1.5 text-sm font-medium text-fg">{account ? "Yeni geçici parola (isteğe bağlı)" : "Geçici parola (isteğe bağlı)"}</Text>
+              <TextInput
+                aria-label={account ? "Yeni geçici parola (isteğe bağlı)" : "Geçici parola (isteğe bağlı)"}
+                className={inputCls}
+                autoComplete="off"
+                autoCapitalize="none"
+                autoCorrect={false}
+                spellCheck={false}
+                value={password}
+                onChangeText={setPassword}
+                placeholder="Otomatik üretilsin"
+              />
+              <Text className="mt-1 text-xs text-muted">Boş bırakırsanız otomatik üretilir. En az 8 karakter, boşluksuz. Personel ilk girişte kendi parolasını belirler.</Text>
+            </View>
+          </View>
+        )}
+
         {canManage && (
           <View className="flex flex-row flex-wrap gap-2">
             {!account && !terminated && (
-              <Pressable role="button" disabled={pending} onPress={() => run(call("createPersonnelAccount", personnelId))} className={btn("primary", "md")}>
+              <Pressable role="button" disabled={pending} onPress={() => run(call("createPersonnelAccount", personnelId, { password }))} className={btn("primary", "md")}>
                 <Ikon icon={pending ? Loader2 : UserPlus} className={cn("size-4 text-brand-fg", pending && "animate-spin")} />
                 <Text className={btnText("primary", "md")}>Hesap aç</Text>
               </Pressable>
@@ -358,11 +381,11 @@ export function PersonnelAccountCard({
             {account && (
               <>
                 <ConfirmDialog
-                  title={`${fullName} için yeni geçici parola oluşturulsun mu?`}
-                  description="Eski parola hemen geçersiz olur. Personel yeni geçici parolayla girip kendi parolasını belirler."
+                  title={`${fullName} için yeni geçici parola ${password.trim() ? "kaydedilsin" : "oluşturulsun"} mi?`}
+                  description={`Eski parola hemen geçersiz olur. ${password.trim() ? "Yazdığınız parola" : "Otomatik üretilen parola"} geçici paroladır; personel bununla girip kendi parolasını belirler.`}
                   confirmLabel="Parolayı sıfırla"
                   tone="warning"
-                  onConfirm={() => run(call("resetPersonnelPassword", personnelId))}
+                  onConfirm={() => run(call("resetPersonnelPassword", personnelId, password))}
                 >
                   <Pressable role="button" disabled={pending || !account.is_active} aria-disabled={pending || !account.is_active} className={btn("secondary", "md")}>
                     <Ikon icon={KeyRound} className="size-4 text-fg" />
