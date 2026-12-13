@@ -4,7 +4,7 @@ import { yearOptions } from "@/components/filter-bar";
 import { getCurrentUser, hasPermission, requireStaff } from "@/lib/auth";
 import { requireAccess } from "@/lib/modules";
 import { getAccessibleProjects, isUuid, str1 } from "@/lib/lookups";
-import { pagingFrom } from "@/lib/paging";
+import { pagingFrom, totalOf } from "@/lib/paging";
 import { createClient } from "@/lib/supabase/server";
 import type { Loader } from "./types";
 import { projectOptions, spRecord } from "./finans-ortak";
@@ -70,7 +70,7 @@ export async function loadPuantaj({ searchParams }: Ctx, { belgeler = true }: Be
   if (visibility === "yayinda") q = q.eq("customer_visible", true);
   if (visibility === "gizli") q = q.eq("customer_visible", false);
 
-  const [{ data, count }, projects, { data: orgs }] = await Promise.all([
+  const [res, projects, { data: orgs }] = await Promise.all([
     q,
     getAccessibleProjects(),
     supabase.from("organizations").select("id, name").order("name"),
@@ -82,8 +82,8 @@ export async function loadPuantaj({ searchParams }: Ctx, { belgeler = true }: Be
     orgs: ((orgs ?? []) as { id: string; name: string }[]).map((o) => ({ value: o.id, label: o.name })),
     years: yearOptions(),
     manage,
-    rows: (data ?? []) as unknown as DocRow[],
-    total: count ?? 0,
+    rows: (res.data ?? []) as unknown as DocRow[],
+    total: totalOf(res),
     filtered: Boolean(projectId || orgId || month || year || title || visibility),
   };
 }

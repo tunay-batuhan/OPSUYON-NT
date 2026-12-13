@@ -5,7 +5,7 @@ import type { FilterField } from "@/components/filter-bar";
 import type { TabItem } from "@/components/tabs";
 import { hasPermission, requireStaff } from "@/lib/auth";
 import { isUuid, str1 } from "@/lib/lookups";
-import { pageCount, pageHref, pagingFrom } from "@/lib/paging";
+import { pageCount, pageHref, pagingFrom, totalOf } from "@/lib/paging";
 import { createClient } from "@/lib/supabase/server";
 import type { Organization, Permission, Profile, Role } from "@/lib/types";
 import { likeTerm, spRecord, type Ctx } from "./merkez-ortak";
@@ -67,13 +67,13 @@ export async function loadKullanicilar({ searchParams }: Ctx) {
   if (rol) q = q.eq("staff_role_id", rol);
   if (durum !== "tumu") q = q.eq("is_active", durum === "aktif");
 
-  const [{ data, count }, { data: orgs }, { data: roles }] = await Promise.all([
+  const [res, { data: orgs }, { data: roles }] = await Promise.all([
     q,
     supabase.from("organizations").select("id, name, status").order("name"),
     supabase.from("roles").select("id, code, name, scope").order("name"),
   ]);
-  const rows = (data ?? []) as unknown as UserRow[];
-  const total = count ?? 0;
+  const rows = (res.data ?? []) as unknown as UserRow[];
+  const total = totalOf(res);
   if (paging.page > 1 && rows.length === 0) redirect(pageHref(PATH, sp, total ? pageCount(total) : 1));
 
   const allRoles = (roles ?? []) as Pick<Role, "id" | "code" | "name" | "scope">[];

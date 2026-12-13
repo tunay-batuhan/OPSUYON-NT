@@ -11,7 +11,7 @@ import { can, getProjectContext } from "@/lib/project";
 import { createClient } from "@/lib/supabase/server";
 import { MONTHS, isoDayInTurkey } from "@/lib/format";
 import { str1 } from "@/lib/lookups";
-import { PAGE_SIZE, pageCount, pageHref, pagingFrom } from "@/lib/paging";
+import { PAGE_SIZE, pageCount, pageHref, pagingFrom, totalOf } from "@/lib/paging";
 import { IMPORT_DEFS } from "@/lib/import/defs";
 import { syncLeaveBalances } from "@/lib/leave-balance";
 import { leaveSummary } from "@/lib/leave-law";
@@ -312,7 +312,7 @@ export async function loadProjectDocuments({ params: [id], searchParams }: Ctx) 
 
   const results = await Promise.all(categories.map((c) => query(c.code, !active ? "preview" : c.code === active ? "page" : "count")));
   const groups = new Map<string, { rows: DocRow[]; count: number }>(
-    categories.map((c, i) => [c.code, { rows: (results[i].data ?? []) as unknown as DocRow[], count: results[i].count ?? 0 }]),
+    categories.map((c, i) => [c.code, { rows: (results[i].data ?? []) as unknown as DocRow[], count: totalOf(results[i]) }]),
   );
   const countOf = (code: string) => groups.get(code)?.count ?? 0;
   const total = categories.reduce((n, c) => n + countOf(c.code), 0);
@@ -425,12 +425,12 @@ export async function loadProjectPersonnel({ params: [id], searchParams }: Ctx) 
   if (filter === "aktif") q = q.is("end_date", null);
   else if (filter === "ayrildi") q = q.not("end_date", "is", null);
   if (ad) q = q.ilike("personnel.full_name", `%${ad.replace(/[%_*\\]/g, "")}%`);
-  const [{ data, count }, { count: activeCount }, { count: leftCount }] = await Promise.all([
+  const [res, { count: activeCount }, { count: leftCount }] = await Promise.all([
     q.order("end_date", { ascending: false, nullsFirst: true }).order("start_date", { ascending: false }).range(from, to),
     supabase.from("personnel_assignments").select("id", head).eq("project_id", id).is("end_date", null),
     supabase.from("personnel_assignments").select("id", head).eq("project_id", id).not("end_date", "is", null),
   ]);
-  const rows = (data ?? []) as unknown as AssignmentRow[];
+  const rows = (res.data ?? []) as unknown as AssignmentRow[];
 
   const manage = can(ctx, "personnel.manage");
   // Bir personel aynı anda yalnızca 1 projede olabilir: başka projede görevli olanlar listelenmez (nedeni aşağıda gösterilir)
@@ -463,7 +463,7 @@ export async function loadProjectPersonnel({ params: [id], searchParams }: Ctx) 
     filter,
     ad,
     filters: PERSONNEL_FILTERS.map((f) => ({ key: f.key, label: f.label, href: filterHref(f.key) })),
-    total: count ?? 0,
+    total: totalOf(res),
     activeCount: activeCount ?? 0,
     leftCount: leftCount ?? 0,
     rows: rows.map((r) => ({ ...r, upcoming: r.start_date > today })),

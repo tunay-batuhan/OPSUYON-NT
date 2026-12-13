@@ -6,7 +6,7 @@ import { istanbulNow } from "@/lib/format";
 import { isUuid, str1 } from "@/lib/lookups";
 import { sectionPages } from "@/lib/menu";
 import { getEnabledModules, requireAccess } from "@/lib/modules";
-import { pagingFrom } from "@/lib/paging";
+import { pagingFrom, totalOf } from "@/lib/paging";
 import type { LedgerKind } from "@/lib/schemas-ledger";
 import { createClient } from "@/lib/supabase/server";
 import type { Loader } from "./types";
@@ -115,9 +115,9 @@ async function loadFirmLedger({
   if (kind) q = q.eq("kind", kind);
   if (start) q = q.gte("entry_date", start);
   if (end) q = q.lte("entry_date", end);
-  const { data, count } = await q;
-  const rows = (data ?? []) as LedgerMovement[];
-  const total = count ?? 0;
+  const res = await q;
+  const rows = (res.data ?? []) as LedgerMovement[];
+  const total = totalOf(res);
 
   // tarih aralığı kutusu boşken firmanın ilk ve son hareketini gösterir (süzgeç uygulanmaz)
   const today = istanbulNow().date;

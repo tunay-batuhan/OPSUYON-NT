@@ -7,7 +7,7 @@ import { getCurrentUser, requireStaff } from "@/lib/auth";
 import { getEnabledModules, requireAccess, requireModule } from "@/lib/modules";
 import { getAccessibleProjects, isUuid, str1 } from "@/lib/lookups";
 import { sectionPages } from "@/lib/menu";
-import { pageCount, pageHref, pagingFrom } from "@/lib/paging";
+import { isRangeError, pageCount, pageHref, pagingFrom, totalOf } from "@/lib/paging";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { assembleTour, asTours, fetchAll, scannerNames, scansOfTours, toursQuery, type TourFilter, type TourScanRaw } from "@/lib/patrol-report";
@@ -131,9 +131,9 @@ export async function loadDevriyeRapor({ searchParams }: Ctx) {
       : Promise.resolve([]),
     legacyQ.order("scanned_at", { ascending: false }).limit(LEGACY_LIMIT),
   ]);
-  if (list.error) throw list.error;
+  if (list.error && !isRangeError(list.error)) throw list.error;
 
-  const total = list.count ?? 0;
+  const total = totalOf(list);
   const pageTours = asTours(list.data);
   if (paging.page > 1 && pageTours.length === 0) redirect(pageHref(RAPOR_PATH, sp, total ? pageCount(total, RAPOR_PAGE) : 1));
   const tourScans = await scansOfTours(supabase, pageTours.map((t) => t.id));

@@ -5,7 +5,7 @@ import type { TabItem } from "@/components/tabs";
 import { hasPermission, requireStaff } from "@/lib/auth";
 import { getAllServiceLines } from "@/lib/lines";
 import { str1 } from "@/lib/lookups";
-import { pageCount, pageHref, pagingFrom } from "@/lib/paging";
+import { pageCount, pageHref, pagingFrom, totalOf } from "@/lib/paging";
 import { createClient } from "@/lib/supabase/server";
 import type { Organization, Profile, Project } from "@/lib/types";
 import { likeTerm, spRecord, type Ctx } from "./merkez-ortak";
@@ -44,9 +44,10 @@ export async function loadFirmalar({ searchParams }: Ctx) {
   let q = supabase.from("organizations").select("*", { count: "exact" }).order("name").order("id").range(paging.from, paging.to);
   if (durum !== "tumu") q = q.eq("status", statusOf[durum]);
   if (term) q = q.or(`name.ilike.%${term}%,legal_name.ilike.%${term}%,contact_name.ilike.%${term}%,email.ilike.%${term}%,phone.ilike.%${term}%`);
-  const { data, count } = await q;
+  const res = await q;
+  const { data } = res;
   const orgs = (data ?? []) as Organization[];
-  const total = count ?? 0;
+  const total = totalOf(res);
   // Silme/durum değişikliği sonrası boş kalan sayfadan son sayfaya dön
   if (paging.page > 1 && orgs.length === 0) redirect(pageHref(PATH, sp, total ? pageCount(total) : 1));
 

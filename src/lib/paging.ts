@@ -25,3 +25,17 @@ export function pageHref(path: string, sp: Record<string, string | string[] | un
   const s = q.toString();
   return (s ? `${path}?${s}` : path) + (hash ? `#${hash}` : "");
 }
+
+/**
+ * Sayfalı sorgunun toplam kayıt sayısı. Sayfa numarası son sayfayı aşınca PostgREST 416 (PGRST103) döner ve `count`
+ * boş gelir; toplam o zaman hata ayrıntısından okunur ("… but there are only 11 rows."). Böylece boş sayfadan
+ * 1. sayfaya değil son sayfaya dönülür.
+ */
+export function totalOf(res: { count: number | null; error?: { code?: string; details?: string | null } | null }): number {
+  if (res.count != null) return res.count;
+  const m = res.error?.code === "PGRST103" ? /only (\d+) rows?/.exec(res.error.details ?? "") : null;
+  return m ? Number(m[1]) : 0;
+}
+
+/** Aralık dışı sayfa hatası mı (boş sayfa gibi ele alınır, hata sayılmaz). */
+export const isRangeError = (error: { code?: string } | null | undefined) => error?.code === "PGRST103";

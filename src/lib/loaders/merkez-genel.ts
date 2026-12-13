@@ -8,7 +8,7 @@ import { BRAND } from "@/lib/brand";
 import { MONTHS, formatDate, formatDateTime, isoDayFromNow } from "@/lib/format";
 import { getAllServiceLines, getServiceLines } from "@/lib/lines";
 import { isUuid, str1 } from "@/lib/lookups";
-import { pageCount, pageHref, pagingFrom } from "@/lib/paging";
+import { isRangeError, pageCount, pageHref, pagingFrom, totalOf } from "@/lib/paging";
 import { CONTACT_STATUS, CONTACT_TOPICS, isContactStatus, isContactTopic } from "@/lib/schemas-contact";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -94,9 +94,10 @@ export async function loadIletisimTalepleri({ searchParams }: Ctx) {
   if (durum) q = q.eq("status", durum);
   if (konu) q = q.eq("topic", konu);
   if (term) q = q.or([`full_name.ilike.%${term}%`, `email.ilike.%${term}%`, `company.ilike.%${term}%`].join(","));
-  const { data, count } = await q;
+  const res = await q;
+  const { data } = res;
   const rows = (data ?? []) as ContactMessage[];
-  const total = count ?? 0;
+  const total = totalOf(res);
   if (paging.page > 1 && rows.length === 0) redirect(pageHref(CONTACT_PATH, sp, total ? pageCount(total) : 1));
 
   const { count: newCount } = await admin.from("contact_messages").select("id", { count: "exact", head: true }).eq("status", "yeni");
@@ -300,9 +301,9 @@ export async function loadIslemGecmisi({ searchParams }: Ctx) {
     return q;
   };
   let res = await query(true);
-  if (res.error) res = await query(false);
+  if (res.error && !isRangeError(res.error)) res = await query(false);
   const logs = (res.data ?? []) as unknown as AuditRow[];
-  const total = res.count ?? 0;
+  const total = totalOf(res);
   if (paging.page > 1 && logs.length === 0) redirect(pageHref(AUDIT_PATH, sp, total ? pageCount(total) : 1));
 
   const actorIds = [...new Set(logs.map((l) => l.actor_id).filter(Boolean))] as string[];

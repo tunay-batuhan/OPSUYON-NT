@@ -5,6 +5,7 @@
  */
 import type { Locator, Page } from "@playwright/test";
 import { expect, freshData, fx, loginAs, logout, reseed, test } from "../../lib/harness";
+import { query } from "../../lib/db.mjs";
 import {
   PERM, bigFile, bodyRows, cardTitle, cellOf, columnTexts, confirmDialog, dispositionOf, esc, expectNotFound, expectPath,
   expectPdf, expectTabs, filterButton, filterField, files, grantKisitli, hrefOf, money, pagingText, pickCombo,
@@ -475,6 +476,8 @@ test.describe("dosya işlemleri ve silme", () => {
       await confirmDialog(page).getByRole("button", { name: "Sil", exact: true }).click();
       await expect(movementRow(page, e)).toHaveCount(0);
     }
+    // satır ekrandan, silme veritabanına yazılmadan kalkabiliyor: son silme işlenmeden özete gidilirse Ege görünür kalırdı
+    await expect.poll(async () => (await query("select count(*)::int as n from public.firm_ledger_entries"))[0].n, { timeout: 15_000 }).toBe(0);
     await page.goto("/cari-hesap");
     await expect(page.getByText("Henüz cari hareket yok", { exact: true })).toBeVisible();
     await expect(page.getByText("“Fatura girişi” ve “Tahsilat girişi” sekmelerinden kayıt ekleyin.", { exact: true })).toBeVisible();
