@@ -218,7 +218,30 @@ function LeaveDates() {
 }
 
 /**
- * Yıllık izinde: hafta tatili seçimi + hesabın dökümü (kaç takvim günü, hangi günler sayılmadı). Sistem yalnızca
+ * Yıllık izinde hafta tatili: gün ve tarihlerden ÖNCE seçilir (hangi günün izinden sayılmayacağı). Değişince son gün
+ * öneriden yeniden hesaplanır; tarihler elle seçildiyse gün sayısı yeni kurala göre güncellenir.
+ */
+function WeeklyRestField() {
+  const holidays = useContext(HolidayContext);
+  const { getValues, setValue, getFieldState, formState } = useFormContext();
+  const { working } = useRules();
+  if (!working) return null;
+  return (
+    <SelectField
+      name="weekly_rest" label="Hafta tatili" placeholder="" options={WEEKLY_REST_OPTIONS} className="sm:col-span-2"
+      hint="Önce bunu seçin: bu gün izinden sayılmaz. Vardiyalı personelde kişinin tatil günü"
+      onValueChange={(rest) => {
+        const [s, e] = getValues(["start_date", "end_date"]) as string[];
+        if (!getFieldState("end_date", formState).isDirty || !ISO.test(s ?? "") || !ISO.test(e ?? "")) return;
+        const c = countLeaveDays(s, e, leaveRules(rest, holidays));
+        setValue("days", c && c.days > 0 ? dayStr(c.days) : "", { shouldDirty: true, shouldValidate: true });
+      }}
+    />
+  );
+}
+
+/**
+ * Yıllık izinde: hesabın dökümü (kaç takvim günü, hangi günler sayılmadı). Sistem yalnızca
  * önerir; Gün alanına yazılan sayı geçerlidir ve bakiyeden o düşer.
  */
 function DayBreakdown() {
@@ -236,10 +259,6 @@ function DayBreakdown() {
 
   return (
     <>
-      <SelectField
-        name="weekly_rest" label="Hafta tatili" placeholder="" options={WEEKLY_REST_OPTIONS} className="sm:col-span-2"
-        hint="Bu gün izinden sayılmaz. Vardiyalı personelde kişinin tatil gününü seçin"
-      />
       <div role="status" className="rounded-lg border border-border bg-surface-2/50 px-4 py-3 text-sm sm:col-span-4">
         {c ? (
           <>
@@ -309,6 +328,7 @@ export function LeaveRecordForm({
         <OwnerSelect name="assignment" label="Personel adı" options={people} onReset={reset} className="sm:col-span-3" />
         <LeaveTypeField className="sm:col-span-3" />
         <BalanceBox balances={balances} />
+        <WeeklyRestField />
         <DaysField />
         <LeaveDates />
         <DayBreakdown />

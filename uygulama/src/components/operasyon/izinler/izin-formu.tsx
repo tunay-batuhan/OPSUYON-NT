@@ -210,7 +210,31 @@ function LeaveDates() {
   );
 }
 
-/** Yıllık izinde: hafta tatili seçimi + hesabın dökümü (kaç takvim günü, hangi günler sayılmadı). */
+/**
+ * Yıllık izinde hafta tatili: gün ve tarihlerden ÖNCE seçilir (hangi günün izinden sayılmayacağı). Değişince son gün
+ * öneriden yeniden hesaplanır; tarihler elle seçildiyse gün sayısı yeni kurala göre güncellenir.
+ */
+function WeeklyRestField() {
+  const holidays = useContext(HolidayContext);
+  const { control, getValues, setValue, getFieldState } = useFormContext();
+  const formState = useFormState({ control, name: "end_date" }); // bağlamdaki formState bayat kalır
+  const { working } = useRules();
+  if (!working) return null;
+  return (
+    <SelectField
+      name="weekly_rest" label="Hafta tatili" placeholder="" options={WEEKLY_REST_OPTIONS} className="sm:col-span-2"
+      hint="Önce bunu seçin: bu gün izinden sayılmaz. Vardiyalı personelde kişinin tatil günü"
+      onValueChange={(rest) => {
+        const [s, e] = getValues(["start_date", "end_date"]) as string[];
+        if (!getFieldState("end_date", formState).isDirty || !ISO.test(s ?? "") || !ISO.test(e ?? "")) return;
+        const c = countLeaveDays(s, e, leaveRules(rest, holidays));
+        setValue("days", c && c.days > 0 ? dayStr(c.days) : "", { shouldDirty: true, shouldValidate: true });
+      }}
+    />
+  );
+}
+
+/** Yıllık izinde: hesabın dökümü (kaç takvim günü, hangi günler sayılmadı). */
 function DayBreakdown() {
   const { control, setValue, getFieldState } = useFormContext();
   const formState = useFormState({ control, name: "end_date" }); // bkz. Suggest: bağlamdaki formState bayat kalır
@@ -227,10 +251,6 @@ function DayBreakdown() {
 
   return (
     <>
-      <SelectField
-        name="weekly_rest" label="Hafta tatili" placeholder="" options={WEEKLY_REST_OPTIONS} className="sm:col-span-2"
-        hint="Bu gün izinden sayılmaz. Vardiyalı personelde kişinin tatil gününü seçin"
-      />
       <View role="status" className="rounded-lg border border-border bg-surface-2/50 px-4 py-3 text-sm sm:col-span-4">
         {c ? (
           <>
@@ -392,6 +412,7 @@ export function LeaveRecordForm({
           <OwnerSelect options={people} onReset={reset} className="sm:col-span-3" />
           <LeaveTypeField className="sm:col-span-3" />
           <BalanceBox balances={balances} />
+          <WeeklyRestField />
           <DaysField />
           <LeaveDates />
           <DayBreakdown />

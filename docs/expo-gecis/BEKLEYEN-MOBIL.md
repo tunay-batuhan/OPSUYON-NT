@@ -45,3 +45,15 @@ Test (merkez hesabıyla):
 - İzin evrakı ekle › İzin başlangıç takvimi › çift okla 2025'e gidin, bir gün seçin, yıllık izin kaydedin: İzin
   kayıtlarında o kişinin bu yılki kalan izni o kadar azalır.
 - Kaydın çöp kutusu: onay penceresi çıkar; "Vazgeç" bir şey yapmaz, "Sil" kaydı siler ve kalan izin geri artar.
+
+## 4. Evrak durumu tüm türler; izin formunda hafta tatili önce (2026-12-13) · iOS + Android
+
+- Personel › Evrak ekle › personel seçilince "Evrak durumu" yalnız 10 zorunlu özlük türünü değil, Kategori
+  listesindeki TÜM türleri gösterir (zorunlu eksik kırmızı "Yüklenmemiş", isteğe bağlı eksik gri "Yok").
+- İzin evrakı ekle: "Hafta tatili" artık Gün ve tarihlerden önce. Tarihler elle (aralık) seçildikten sonra hafta tatili
+  değişince gün sayısı kendiliğinden yeniden hesaplanır (önceden yalnız uyarı çıkıyordu).
+
+Test (merkez hesabıyla):
+- Evrak ekle › bir personel seçin: başlıkta "zorunlu x / y · toplam a / b tür yüklü", listede tüm kategoriler.
+- İzin evrakı ekle › Yıllık izin › Tarihleri elle değiştir › 2–15 Kasım seçin: Pazar tatilde 12 gün; hafta tatilini
+  "Cumartesi ve Pazar" yapın: Gün kutusu 10 olur.

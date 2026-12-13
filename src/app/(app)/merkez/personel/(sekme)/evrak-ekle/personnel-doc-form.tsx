@@ -100,30 +100,34 @@ function DocStatus({ categories }: { categories: DocCategory[] }) {
   }, [personId]);
 
   if (!personId) return null;
+  // Kategori listesindeki TÜM türler: önce zorunlu özlük evrakları (eksikse kırmızı), sonra diğerleri (eksikse gri)
   const expected = categories.filter((c) => REQUIRED.has(c.code));
-  if (expected.length === 0) return null;
+  const shown = [...expected, ...categories.filter((c) => !REQUIRED.has(c.code))];
+  if (shown.length === 0) return null;
   const ready = state?.id === personId;
   const done = ready ? expected.filter((c) => state.codes.has(c.code)).length : 0;
+  const uploaded = ready ? shown.filter((c) => state.codes.has(c.code)).length : 0;
   return (
     <div className="sm:col-span-6 rounded-xl border border-border p-3">
       <p className="mb-2 flex items-center gap-2 text-sm font-medium">
         Evrak durumu
-        {ready ? <span className="font-normal text-muted">{done} / {expected.length} yüklü · eksik olana tıklayınca kategori seçilir</span> : <Loader2 className="size-4 animate-spin text-muted" aria-hidden />}
+        {ready ? <span className="font-normal text-muted">zorunlu {done} / {expected.length} · toplam {uploaded} / {shown.length} tür yüklü · türe tıklayınca kategori seçilir</span> : <Loader2 className="size-4 animate-spin text-muted" aria-hidden />}
       </p>
       {ready && (
         <ul className="grid gap-1.5 sm:grid-cols-2">
-          {expected.map((c) => {
+          {shown.map((c) => {
             const ok = state.codes.has(c.code);
+            const req = REQUIRED.has(c.code);
             return (
               <li key={c.code}>
                 <button
                   type="button"
                   onClick={() => setValue("category_code", c.code, { shouldValidate: true, shouldDirty: true })}
-                  className={`flex w-full items-center gap-2 rounded-lg border-l-4 px-3 py-2 text-left text-sm ${ok ? "border-success bg-success-soft/70" : "border-danger bg-danger-soft/70 font-medium text-danger"}`}
+                  className={`flex w-full items-center gap-2 rounded-lg border-l-4 px-3 py-2 text-left text-sm ${ok ? "border-success bg-success-soft/70" : req ? "border-danger bg-danger-soft/70 font-medium text-danger" : "border-border bg-surface-2 text-muted"}`}
                 >
                   {ok ? <CheckCircle2 className="size-4 shrink-0 text-success" aria-hidden /> : <CircleAlert className="size-4 shrink-0" aria-hidden />}
                   <span className="min-w-0 flex-1 truncate">{c.name}</span>
-                  <span className="shrink-0 text-xs">{ok ? "Yüklendi" : "Yüklenmemiş"}</span>
+                  <span className="shrink-0 text-xs">{ok ? "Yüklendi" : req ? "Yüklenmemiş" : "Yok"}</span>
                 </button>
               </li>
             );

@@ -145,24 +145,28 @@ function DocStatus({ categories }: { categories: DocCategory[] }) {
   }, [personId]);
 
   if (!personId) return null;
+  // Kategori listesindeki TÜM türler: önce zorunlu özlük evrakları (eksikse kırmızı), sonra diğerleri (eksikse gri)
   const expected = categories.filter((c) => REQUIRED.has(c.code));
-  if (expected.length === 0) return null;
+  const shown = [...expected, ...categories.filter((c) => !REQUIRED.has(c.code))];
+  if (shown.length === 0) return null;
   const ready = state?.id === personId;
   const done = ready ? expected.filter((c) => state.codes.has(c.code)).length : 0;
+  const uploaded = ready ? shown.filter((c) => state.codes.has(c.code)).length : 0;
   return (
     <View className="rounded-xl border border-border p-3 sm:col-span-6">
       <View className="mb-2 flex flex-row flex-wrap items-center gap-2">
         <Text className="text-sm font-medium text-fg">Evrak durumu</Text>
         {ready ? (
-          <Text className="text-sm text-muted">{done} / {expected.length} yüklü · eksik olana tıklayınca kategori seçilir</Text>
+          <Text className="text-sm text-muted">zorunlu {done} / {expected.length} · toplam {uploaded} / {shown.length} tür yüklü · türe tıklayınca kategori seçilir</Text>
         ) : (
           <Ikon icon={Loader2} className="size-4 animate-spin text-muted" />
         )}
       </View>
       {ready && (
         <View role="list" className={cn("gap-1.5", web && "grid sm:grid-cols-2")}>
-          {expected.map((c) => {
+          {shown.map((c) => {
             const ok = state.codes.has(c.code);
+            const req = REQUIRED.has(c.code);
             return (
               <View role="listitem" key={c.code}>
                 <Pressable
@@ -170,12 +174,12 @@ function DocStatus({ categories }: { categories: DocCategory[] }) {
                   onPress={() => setValue("category_code", c.code, { shouldValidate: true, shouldDirty: true })}
                   className={cn(
                     "flex w-full flex-row items-center gap-2 rounded-lg border-l-4 px-3 py-2 text-left text-sm",
-                    ok ? "border-success bg-success-soft/70" : "border-danger bg-danger-soft/70 font-medium text-danger",
+                    ok ? "border-success bg-success-soft/70" : req ? "border-danger bg-danger-soft/70 font-medium text-danger" : "border-border bg-surface-2 text-muted",
                   )}
                 >
-                  <Ikon icon={ok ? CheckCircle2 : CircleAlert} className={cn("size-4 shrink-0", ok ? "text-success" : "text-danger")} />
-                  <Text numberOfLines={1} className={cn("min-w-0 flex-1 truncate text-sm", ok ? "text-fg" : "font-medium text-danger")}>{c.name}</Text>
-                  <Text className={cn("shrink-0 text-xs", ok ? "text-fg" : "font-medium text-danger")}>{ok ? "Yüklendi" : "Yüklenmemiş"}</Text>
+                  <Ikon icon={ok ? CheckCircle2 : CircleAlert} className={cn("size-4 shrink-0", ok ? "text-success" : req ? "text-danger" : "text-muted")} />
+                  <Text numberOfLines={1} className={cn("min-w-0 flex-1 truncate text-sm", ok ? "text-fg" : req ? "font-medium text-danger" : "text-muted")}>{c.name}</Text>
+                  <Text className={cn("shrink-0 text-xs", ok ? "text-fg" : req ? "font-medium text-danger" : "text-muted")}>{ok ? "Yüklendi" : req ? "Yüklenmemiş" : "Yok"}</Text>
                 </Pressable>
               </View>
             );
